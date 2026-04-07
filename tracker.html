@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Treino - Treino Monstro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: { extend: { colors: { 'monstro-green': '#4ade80', 'monstro-purple': '#9333ea', 'monstro-gray': '#1f2937', 'monstro-black': '#111827' } } }
+      }
+    </script>
+</head>
+<body class="bg-monstro-black text-white min-h-screen font-sans p-4 pb-24">
+    <div class="max-w-md mx-auto">
+        <header class="mb-6 flex items-center justify-between">
+            <h1 class="text-2xl font-bold text-monstro-green">Treino em Progresso</h1>
+            <button onclick="window.location.href='index.html'" class="text-sm text-gray-400 hover:text-white">Pausar/Sair</button>
+        </header>
+
+        <div id="exercicios-treino" class="flex flex-col gap-4">
+            </div>
+
+        <button id="btn-finalizar" class="w-full bg-monstro-purple hover:bg-purple-700 text-white font-bold py-4 px-4 rounded-lg text-lg uppercase shadow-lg fixed bottom-4 left-0 right-0 max-w-md mx-auto">
+            Finalizar Treino
+        </button>
+    </div>
+
+    <script src="js/tracker.js"></script>
+</body>
+</html>

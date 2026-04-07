@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
         div.innerHTML = `
             <div>
                 <h3 class="font-bold text-lg">${exercicio.name}</h3>
-                <span class="text-xs text-gray-400">${exercicio.group} • ${exercicio.defaultSets}x${exercicio.defaultReps}</span>
+                <span class="text-xs text-gray-400">${exercicio.description} • ${exercicio.series}x${exercicio.repetitions}</span>
             </div>
             <div class="w-6 h-6 rounded border-2 border-monstro-purple flex items-center justify-center check-box">
                 <span class="text-monstro-green hidden">✔</span>

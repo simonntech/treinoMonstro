@@ -1,4 +1,4 @@
-const exercises = [
+const exercisesDB = [
   // ================= PEITO =================
   {
     id: "supino-reto",
@@ -9,6 +9,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=EZMYCLKuGow",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -20,6 +21,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=SrqOu55lrYU",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -31,6 +33,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=8iPEnn-ltC8",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -42,6 +45,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=eozdVDA78K0",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -53,6 +57,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=taI4XduLpTk",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -64,6 +69,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=IODxDxX7oi4",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
 
@@ -77,6 +83,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=eGo4IYlbE5g",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -88,6 +95,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=CAwf7n6Luuc",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -99,6 +107,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=vT2GjY_Umpw",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -110,6 +119,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=op9kVnSso6Q",
     done: false,
     series: 3,
+    repetitions: 10,
     imgPath: ""
   },
 
@@ -123,6 +133,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=aclHkVaku9U",
     done: false,
     series: 3,
+    repetitions: 10,
     imgPath: ""
   },
   {
@@ -134,6 +145,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=IZxyjW7MPJQ",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -145,6 +157,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=1uDiW5--rAE",
     done: false,
     series: 3,
+    repetitions: 10,
     imgPath: ""
   },
   {
@@ -156,6 +169,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=QOVaHwm-Q6U",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
 
@@ -169,6 +183,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=5aRHy5ZPjwk",
     done: false,
     series: 3,
+    repetitions: 15,
     imgPath: ""
   },
   {
@@ -180,6 +195,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=LM8XHLYJoYs",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
 
@@ -193,6 +209,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=B-aVuyhvLHU",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -204,6 +221,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=kDqklk1ZESo",
     done: false,
     series: 3,
+    repetitions: 15,
     imgPath: ""
   },
 
@@ -217,6 +235,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=kwG2ipFRgfo",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
   {
@@ -228,6 +247,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=zC3nLlEvin4",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
 
@@ -241,6 +261,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=vB5OHsJ3EME",
     done: false,
     series: 3,
+    repetitions: 12,
     imgPath: ""
   },
 
@@ -254,6 +275,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=1fbU_MkV7NE",
     done: false,
     series: 3,
+    repetitions: 15,
     imgPath: ""
   },
   {
@@ -265,6 +287,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=pSHjTRCQxIw",
     done: false,
     series: 3,
+    repetitions: 30, // segundos
     imgPath: ""
   },
 
@@ -277,7 +300,8 @@ const exercises = [
     description: "Exercício cardiovascular.",
     videoLink: "https://www.youtube.com/watch?v=brFHyOtTwH4",
     done: false,
-    series: 3,
+    series: 1,
+    repetitions: 20, // minutos
     imgPath: ""
   },
   {
@@ -288,7 +312,8 @@ const exercises = [
     description: "Treino cardiovascular.",
     videoLink: "https://www.youtube.com/watch?v=9FGilxCbdz8",
     done: false,
-    series: 3,
+    series: 1,
+    repetitions: 20, // minutos
     imgPath: ""
   },
   {
@@ -300,6 +325,7 @@ const exercises = [
     videoLink: "https://www.youtube.com/watch?v=TU8QYVW0gDU",
     done: false,
     series: 3,
+    repetitions: 10,
     imgPath: ""
   }
 ];
