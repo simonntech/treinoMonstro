@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes do Exercício</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = { theme: { extend: { colors: { 'monstro-green': '#4ade80', 'monstro-purple': '#9333ea', 'monstro-gray': '#1f2937', 'monstro-black': '#111827' } } } }
+    </script>
+</head>
+<body class="bg-monstro-black text-white min-h-screen font-sans p-4">
+    <div class="max-w-md mx-auto">
+        <header class="mb-6">
+            <button onclick="window.history.back()" class="text-monstro-purple font-bold">← Voltar</button>
+        </header>
+
+        <h1 id="ex-nome" class="text-3xl font-bold text-monstro-green mb-2">Carregando...</h1>
+        <p id="ex-grupo" class="text-gray-400 mb-6">...</p>
+
+        <div id="video-container" class="w-full aspect-video bg-black rounded-lg overflow-hidden border border-gray-700 shadow-lg mb-6 flex items-center justify-center">
+            </div>
+
+        <div class="bg-monstro-gray p-4 rounded-lg">
+            <h3 class="font-bold mb-2">Recomendação Padrão:</h3>
+            <p id="ex-series" class="text-lg">Séries: <span class="text-monstro-green font-bold">...</span></p>
+            <p id="ex-reps" class="text-lg">Repetições: <span class="text-monstro-green font-bold">...</span></p>
+        </div>
+    </div>
+
+    <script src="js/exercisesDB.js"></script>
+    <script src="js/exercicio.js"></script>
+</body>
+</html>

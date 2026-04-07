@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </div>
             <div class="flex gap-3 flex-wrap" id="sets-${indexExercicio}">
+            
         `;
 
         // 3. Gerar os botões para as séries (sets)
