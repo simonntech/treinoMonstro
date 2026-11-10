@@ -184,8 +184,8 @@ export class DashboardView {
                                 }, 0);
 
                                 return `
-                                    <div class="bg-monstro-black/60 p-3.5 rounded-xl border border-gray-800 flex items-center justify-between">
-                                        <div>
+                                    <div class="history-card bg-monstro-black/60 hover:bg-monstro-black/90 cursor-pointer p-3.5 rounded-xl border border-gray-800 hover:border-gray-700 transition-all flex items-center justify-between" data-index="${idx}">
+                                        <div class="flex-1">
                                             <div class="flex items-center gap-2">
                                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-monstro-green/20 text-monstro-green uppercase">
                                                     Treino ${record.dayLetter || 'OK'}
@@ -196,7 +196,7 @@ export class DashboardView {
                                                 📅 ${dateFormatted} • <strong class="text-gray-300">${(record.exercises || []).length} exercícios</strong> (${doneSets} séries)
                                             </p>
                                         </div>
-                                        <span class="text-monstro-green text-lg font-bold">✓</span>
+                                        <span class="text-monstro-purple text-xs font-bold pl-2">Ver ➔</span>
                                     </div>
                                 `;
                             }).join('')}
@@ -242,6 +242,16 @@ export class DashboardView {
             this.onStartDay(plan, selectedDay);
         });
 
+        // Clique no Card de Histórico para ver detalhes
+        const history = StorageService.getHistory();
+        this.container.querySelectorAll('.history-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const idx = parseInt(card.getAttribute('data-index'), 10);
+                const record = history[idx];
+                if (record) this.showHistoryDetailsModal(record);
+            });
+        });
+
         // Retomar Sessão do Banner
         const btnResume = this.container.querySelector('#btn-resume-session');
         if (btnResume) {
@@ -266,5 +276,75 @@ export class DashboardView {
                 });
             });
         }
+    }
+
+    /**
+     * Modal para exibir o detalhamento completo de uma sessão do histórico
+     */
+    showHistoryDetailsModal(record) {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn';
+
+        const recDate = new Date(record.completedAt || record.dataFim || record.startedAt || Date.now());
+        const dateFormatted = recDate.toLocaleDateString('pt-BR', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        modal.innerHTML = `
+            <div class="bg-monstro-gray border border-gray-700 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl p-5 text-white">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-700">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-monstro-green tracking-wider">Treino Realizado</span>
+                        <h3 class="text-lg font-black text-white leading-tight">${record.dayTitle || record.planName || 'Detalhes do Treino'}</h3>
+                        <p class="text-xs text-gray-400 capitalize">${dateFormatted}</p>
+                    </div>
+                    <button id="close-history-modal-btn" class="w-8 h-8 rounded-full bg-monstro-black text-gray-300 hover:text-white flex items-center justify-center">
+                        ✕
+                    </button>
+                </div>
+
+                <div class="overflow-y-auto py-4 flex-1 space-y-3 pr-1">
+                    ${(record.exercises || []).map(ex => {
+                        const doneCount = (ex.completedSets || []).filter(Boolean).length;
+                        return `
+                            <div class="bg-monstro-black/70 p-3.5 rounded-xl border border-gray-800">
+                                <div class="flex items-start justify-between">
+                                    <div>
+                                        <h4 class="font-bold text-sm text-white">${ex.name}</h4>
+                                        <span class="text-[11px] text-gray-400 uppercase font-semibold">${ex.muscleGroup || 'Geral'}</span>
+                                    </div>
+                                    <span class="text-xs font-bold ${doneCount > 0 ? 'text-monstro-green' : 'text-gray-500'}">
+                                        ${doneCount}/${ex.series} séries feitas
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-3 mt-2 pt-2 border-t border-gray-900 text-xs text-gray-400">
+                                    ${ex.charge ? `<span>⚖️ Carga: <strong class="text-white">${ex.charge} kg</strong></span>` : '<span>⚖️ Carga livre/peso corporal</span>'}
+                                    <span>🎯 Meta: ${ex.series}x${ex.repetitions}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+
+                <div class="pt-3 border-t border-gray-800">
+                    <button id="ok-history-modal-btn" class="w-full py-3 bg-monstro-purple hover:bg-purple-700 text-white font-bold uppercase text-xs rounded-xl">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        const close = () => modal.remove();
+        modal.querySelector('#close-history-modal-btn').addEventListener('click', close);
+        modal.querySelector('#ok-history-modal-btn').addEventListener('click', close);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) close();
+        });
     }
 }

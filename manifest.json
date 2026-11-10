@@ -1,0 +1,17 @@
+{
+  "name": "Treino Monstro",
+  "short_name": "TreinoMonstro",
+  "description": "Seu organizador de treinos na palma da mão",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "public/logo_treino_monstro.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png"
+    }
+  ]
+}
