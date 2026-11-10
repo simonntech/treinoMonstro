@@ -1,49 +1,44 @@
-// js/exercicio.js
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Pega os parâmetros da URL (ex: ?id=peito-1)
-    const parametros = new URLSearchParams(window.location.search);
-    const exercicioId = parametros.get('id');
+import { exercisesDB } from './data/exercisesDB.js';
 
-    // 2. Se não tiver ID na URL, devolve o usuário para a home
-    if (!exercicioId) {
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const exerciseId = params.get('id');
+
+    if (!exerciseId) {
         window.location.href = 'index.html';
         return;
     }
 
-    // 3. Busca o exercício no db.js
-    const exercicio = exercisesDB.find(ex => ex.id === exercicioId);
+    const exercicio = exercisesDB.find(ex => ex.id === exerciseId);
 
     if (!exercicio) {
         document.getElementById('ex-nome').textContent = "Exercício não encontrado!";
+        document.getElementById('ex-grupo').textContent = "O exercício informado não está registrado no catálogo.";
         return;
     }
 
-    // 4. Preenche os dados na tela
+    // Preenche dados
     document.getElementById('ex-nome').textContent = exercicio.name;
     document.getElementById('ex-grupo').textContent = exercicio.description;
-    document.getElementById('ex-series').querySelector('span').textContent = exercicio.series;
-    document.getElementById('ex-reps').querySelector('span').textContent = exercicio.repetitions;
+    document.getElementById('ex-series').textContent = `${exercicio.series || 3} séries`;
+    document.getElementById('ex-reps').textContent = `${exercicio.repetitions || 12} reps`;
 
-    // 5. Adiciona o vídeo do YouTube (se existir)
     const videoContainer = document.getElementById('video-container');
-    
+
     if (exercicio.videoLink) {
-        // Link oficial que o Youtube gera para a miniatura do vídeo
         const thumbUrl = `https://img.youtube.com/vi/${exercicio.videoLink}/hqdefault.jpg`;
-        
-        // Colocamos a imagem estática com um botão "Play" por cima
+
         videoContainer.innerHTML = `
             <div class="relative w-full h-full cursor-pointer group" id="play-video">
-                <img src="${thumbUrl}" alt="Miniatura do exercício" class="w-full h-full object-cover">
+                <img src="${thumbUrl}" alt="Miniatura do exercício ${exercicio.name}" class="w-full h-full object-cover">
                 <div class="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/20 transition-all">
-                    <div class="w-16 h-16 bg-red-600 text-white rounded-full flex items-center justify-center text-3xl font-bold opacity-90 group-hover:opacity-100">
+                    <div class="w-16 h-16 bg-monstro-purple hover:bg-purple-700 text-white rounded-full flex items-center justify-center text-2xl font-bold shadow-lg transform group-hover:scale-110 transition-transform">
                         ▶
                     </div>
                 </div>
             </div>
         `;
 
-        // Quando o utilizador clica na imagem, substituímos a imagem pelo Iframe real do YouTube
         document.getElementById('play-video').addEventListener('click', function() {
             videoContainer.innerHTML = `
                 <iframe 
@@ -57,6 +52,6 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         });
     } else {
-        videoContainer.innerHTML = `<p class="text-gray-500">Nenhum vídeo disponível.</p>`;
+        videoContainer.innerHTML = `<p class="text-gray-500 text-sm">Nenhum vídeo cadastrado.</p>`;
     }
 });

@@ -1,0 +1,205 @@
+import { PRESET_ROUTINE_ABC } from '../data/defaultRoutines.js';
+import { StorageService } from '../services/storageService.js';
+import { VideoModal } from '../components/videoModal.js';
+import { exercisesDB } from '../data/exercisesDB.js';
+import { SettingsModal } from '../components/settingsModal.js';
+
+/**
+ * ChoosePlanView - Escolha inicial entre Treino Pré-definido ABC ou Criar Treino Próprio
+ */
+export class ChoosePlanView {
+    constructor(container, { onSelectPreset, onCreateCustom, onReload }) {
+        this.container = container;
+        this.onSelectPreset = onSelectPreset;
+        this.onCreateCustom = onCreateCustom;
+        this.onReload = onReload;
+    }
+
+    render() {
+        const userName = StorageService.getUserName() || 'Monstro';
+
+        this.container.innerHTML = `
+            <div class="flex flex-col animate-fadeIn pb-8">
+                <!-- Header Superior -->
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <span class="text-xs uppercase font-bold text-monstro-purple tracking-wider">Novo Ciclo</span>
+                        <h1 class="text-2xl font-black text-white leading-tight">
+                            E aí, <span class="text-monstro-green">${userName}</span>!
+                        </h1>
+                    </div>
+                    <button id="btn-open-settings" class="p-2.5 rounded-xl bg-monstro-gray border border-gray-700 hover:border-monstro-purple text-gray-300 hover:text-white transition-colors" title="Configurações">
+                        ⚙️
+                    </button>
+                </div>
+
+                <p class="text-sm text-gray-300 mb-6">
+                    Escolha como deseja começar sua rotina de treinos hoje:
+                </p>
+
+                <!-- Opções Principais -->
+                <div class="flex flex-col gap-4">
+                    <!-- Opção 1: Treino Pré-definido ABC Monstro -->
+                    <div class="bg-monstro-gray border-2 border-monstro-green/40 hover:border-monstro-green rounded-2xl p-5 shadow-lg relative overflow-hidden transition-all group">
+                        <div class="flex items-start justify-between mb-3">
+                            <div>
+                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-monstro-green/20 text-monstro-green uppercase tracking-wider mb-1">
+                                    ⭐ Recomendado
+                                </span>
+                                <h3 class="text-xl font-black text-white">${PRESET_ROUTINE_ABC.name}</h3>
+                            </div>
+                            <span class="text-2xl">🔥</span>
+                        </div>
+                        <p class="text-xs text-gray-300 mb-4 leading-relaxed">
+                            ${PRESET_ROUTINE_ABC.description}
+                        </p>
+
+                        <!-- Resumo dos Dias ABC -->
+                        <div class="space-y-2 mb-4 bg-monstro-black/60 p-3 rounded-xl border border-gray-800 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-monstro-green">A: Peito, Ombros & Tríceps</span>
+                                <span class="text-gray-400">5 exercícios</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-monstro-purple">B: Costas, Bíceps & Abdômen</span>
+                                <span class="text-gray-400">6 exercícios</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-monstro-green">C: Pernas, Glúteos & Core</span>
+                                <span class="text-gray-400">5 exercícios</span>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button id="btn-preview-abc" class="flex-1 py-3 px-3 rounded-xl bg-monstro-black hover:bg-gray-800 text-gray-300 hover:text-white text-xs font-bold uppercase transition-colors border border-gray-700">
+                                Ver Exercícios
+                            </button>
+                            <button id="btn-activate-abc" class="flex-[1.5] py-3 px-4 rounded-xl bg-monstro-green hover:bg-green-400 text-monstro-black font-black text-xs uppercase tracking-wider shadow-lg shadow-monstro-green/20 transition-all active:scale-[0.98]">
+                                Ativar Treino ABC
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Opção 2: Criar Treino Personalizado (ABC, ABCDE, etc.) -->
+                    <div class="bg-monstro-gray border border-gray-700 hover:border-monstro-purple rounded-2xl p-5 shadow-lg transition-all">
+                        <div class="flex items-start justify-between mb-2">
+                            <div>
+                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-monstro-purple/20 text-monstro-purple uppercase tracking-wider mb-1">
+                                    Totalmente Customizável
+                                </span>
+                                <h3 class="text-xl font-black text-white">Criar Meu Próprio Treino</h3>
+                            </div>
+                            <span class="text-2xl">🛠️</span>
+                        </div>
+                        <p class="text-xs text-gray-300 mb-4 leading-relaxed">
+                            Monte a sua própria divisão: escolha se quer <strong>ABC, ABCD, ABCDE</strong> ou personalizado, adicione exercícios da lista e ajuste séries e reps.
+                        </p>
+
+                        <div class="flex items-center gap-2 mb-4 overflow-x-auto py-1 no-scrollbar text-xs">
+                            <span class="px-2.5 py-1 rounded-lg bg-monstro-black border border-gray-700 text-gray-300 font-bold">ABC (3 dias)</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-monstro-black border border-gray-700 text-gray-300 font-bold">ABCD (4 dias)</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-monstro-black border border-gray-700 text-gray-300 font-bold">ABCDE (5 dias)</span>
+                        </div>
+
+                        <button id="btn-create-custom" class="w-full py-3.5 px-4 rounded-xl bg-monstro-purple hover:bg-purple-700 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-monstro-purple/20 transition-all active:scale-[0.98]">
+                            Montar Treino do Meu Jeito
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // Eventos
+        this.container.querySelector('#btn-open-settings').addEventListener('click', () => {
+            SettingsModal.open(() => this.onReload());
+        });
+
+        this.container.querySelector('#btn-activate-abc').addEventListener('click', () => {
+            StorageService.setWorkoutPlan(PRESET_ROUTINE_ABC);
+            this.onSelectPreset(PRESET_ROUTINE_ABC);
+        });
+
+        this.container.querySelector('#btn-create-custom').addEventListener('click', () => {
+            this.onCreateCustom();
+        });
+
+        this.container.querySelector('#btn-preview-abc').addEventListener('click', () => {
+            this.showPreviewModal(PRESET_ROUTINE_ABC);
+        });
+    }
+
+    showPreviewModal(routine) {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn';
+
+        const daysHtml = routine.days.map(day => {
+            const exercises = day.exerciseIds.map(id => exercisesDB.find(e => e.id === id)).filter(Boolean);
+            return `
+                <div class="mb-4 bg-monstro-black/60 p-4 rounded-xl border border-gray-800">
+                    <h4 class="font-black text-monstro-green text-sm uppercase mb-2">${day.title}</h4>
+                    <ul class="space-y-1.5 text-xs text-gray-300">
+                        ${exercises.map(ex => `
+                            <li class="flex items-center justify-between py-1 border-b border-gray-900/60 last:border-0">
+                                <span class="font-semibold text-white">• ${ex.name}</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-gray-400">${ex.series}x${ex.repetitions}</span>
+                                    <button class="preview-video-btn text-monstro-purple hover:text-white p-1" data-id="${ex.id}" title="Ver vídeo">
+                                        ▶
+                                    </button>
+                                </div>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+            `;
+        }).join('');
+
+        modal.innerHTML = `
+            <div class="bg-monstro-gray border border-gray-700 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl p-5 text-white">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-700">
+                    <div>
+                        <h3 class="text-lg font-black text-monstro-green leading-tight">${routine.name}</h3>
+                        <p class="text-xs text-gray-400">Visualização dos exercícios de cada dia</p>
+                    </div>
+                    <button id="close-preview-btn" class="w-8 h-8 rounded-full bg-monstro-black text-gray-300 hover:text-white flex items-center justify-center">
+                        ✕
+                    </button>
+                </div>
+
+                <div class="overflow-y-auto py-4 flex-1 pr-1">
+                    ${daysHtml}
+                </div>
+
+                <div class="pt-3 border-t border-gray-700">
+                    <button id="activate-from-preview-btn" class="w-full py-3.5 bg-monstro-green hover:bg-green-400 text-monstro-black font-black uppercase tracking-wider rounded-xl text-xs">
+                        Ativar Este Treino Agora
+                    </button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        const close = () => modal.remove();
+        modal.querySelector('#close-preview-btn').addEventListener('click', close);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) close();
+        });
+
+        // Botões de vídeo dentro do preview
+        modal.querySelectorAll('.preview-video-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-id');
+                const ex = exercisesDB.find(x => x.id === id);
+                if (ex) VideoModal.open(ex);
+            });
+        });
+
+        modal.querySelector('#activate-from-preview-btn').addEventListener('click', () => {
+            StorageService.setWorkoutPlan(routine);
+            close();
+            this.onSelectPreset(routine);
+        });
+    }
+}

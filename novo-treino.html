@@ -1,32 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Montar Treino - Treino Monstro</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta http-equiv="refresh" content="0; url=index.html?view=create">
+    <title>Redirecionando para Montar Treino...</title>
     <script>
-      tailwind.config = {
-        theme: { extend: { colors: { 'monstro-green': '#4ade80', 'monstro-purple': '#9333ea', 'monstro-gray': '#1f2937', 'monstro-black': '#111827' } } }
-      }
+        window.location.replace('index.html?view=create');
     </script>
 </head>
-<body class="bg-monstro-black text-white min-h-screen font-sans p-4">
-    <div class="max-w-md mx-auto">
-        <header class="mb-6 flex items-center justify-between">
-            <button onclick="window.location.href='index.html'" class="text-monstro-purple font-bold">← Voltar</button>
-            <h1 class="text-2xl font-bold text-monstro-green">Montar Treino</h1>
-        </header>
-
-        <div id="lista-exercicios" class="flex flex-col gap-3 mb-8">
-            </div>
-
-        <button id="btn-iniciar" class="w-full bg-monstro-green hover:bg-green-400 text-monstro-black font-bold py-4 px-4 rounded-lg text-lg uppercase shadow-lg fixed bottom-4 left-0 right-0 max-w-md mx-auto">
-            Iniciar Treino
-        </button>
-    </div>
-
-    <script src="js/exercisesDB.js"></script>
-    <script src="js/novo-treino.js"></script>
+<body style="background-color: #111827; color: #4ade80; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh;">
+    <p>Abrindo Montar Treino...</p>
 </body>
 </html>

@@ -2,33 +2,56 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detalhes do Exercício</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#111827">
+    <title>Detalhes do Exercício - Treino Monstro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-      tailwind.config = { theme: { extend: { colors: { 'monstro-green': '#4ade80', 'monstro-purple': '#9333ea', 'monstro-gray': '#1f2937', 'monstro-black': '#111827' } } } }
+      tailwind.config = { 
+        theme: { 
+          extend: { 
+            colors: { 
+              'monstro-green': '#4ade80', 
+              'monstro-purple': '#9333ea', 
+              'monstro-gray': '#1f2937', 
+              'monstro-black': '#111827' 
+            } 
+          } 
+        } 
+      }
     </script>
+    <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="bg-monstro-black text-white min-h-screen font-sans p-4">
     <div class="max-w-md mx-auto">
-        <header class="mb-6">
-            <button onclick="window.history.back()" class="text-monstro-purple font-bold">← Voltar</button>
+        <header class="mb-5 flex items-center justify-between">
+            <button onclick="window.history.length > 1 ? window.history.back() : window.location.href='index.html'" class="text-monstro-purple font-bold flex items-center gap-1 hover:text-white transition-colors">
+                <span>←</span> Voltar
+            </button>
+            <span class="text-xs uppercase font-bold text-gray-500">Demonstração</span>
         </header>
 
-        <h1 id="ex-nome" class="text-3xl font-bold text-monstro-green mb-2">Carregando...</h1>
-        <p id="ex-grupo" class="text-gray-400 mb-6">...</p>
+        <h1 id="ex-nome" class="text-2xl font-black text-monstro-green mb-1">Carregando...</h1>
+        <p id="ex-grupo" class="text-sm text-gray-400 mb-5 leading-relaxed">...</p>
 
-        <div id="video-container" class="w-full aspect-video bg-black rounded-lg overflow-hidden border border-gray-700 shadow-lg mb-6 flex items-center justify-center">
+        <div id="video-container" class="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-gray-700 shadow-xl mb-5 flex items-center justify-center">
+        </div>
+
+        <div class="bg-monstro-gray p-5 rounded-2xl border border-gray-700 space-y-2">
+            <h3 class="font-black text-sm uppercase text-gray-300 tracking-wider">Recomendação Padrão:</h3>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <div class="bg-monstro-black/60 p-3 rounded-xl border border-gray-800">
+                    <span class="text-xs text-gray-400 block">Séries sugeridas</span>
+                    <span id="ex-series" class="text-xl font-black text-monstro-green">...</span>
+                </div>
+                <div class="bg-monstro-black/60 p-3 rounded-xl border border-gray-800">
+                    <span class="text-xs text-gray-400 block">Repetições</span>
+                    <span id="ex-reps" class="text-xl font-black text-monstro-green">...</span>
+                </div>
             </div>
-
-        <div class="bg-monstro-gray p-4 rounded-lg">
-            <h3 class="font-bold mb-2">Recomendação Padrão:</h3>
-            <p id="ex-series" class="text-lg">Séries: <span class="text-monstro-green font-bold">...</span></p>
-            <p id="ex-reps" class="text-lg">Repetições: <span class="text-monstro-green font-bold">...</span></p>
         </div>
     </div>
 
-    <script src="js/exercisesDB.js"></script>
-    <script src="js/exercicio.js"></script>
+    <script type="module" src="js/exercicio.js"></script>
 </body>
 </html>

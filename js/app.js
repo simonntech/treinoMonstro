@@ -1,86 +1,178 @@
-// Aguarda o documento HTML carregar completamente
-document.addEventListener('DOMContentLoaded', () => {
-    const appContainer = document.getElementById('app');
+import { StorageService } from './services/storageService.js';
+import { OnboardingView } from './views/onboardingView.js';
+import { ChoosePlanView } from './views/choosePlanView.js';
+import { CreateWorkoutView } from './views/createWorkoutView.js';
+import { DashboardView } from './views/dashboardView.js';
+import { TrackerSessionView } from './views/trackerSessionView.js';
+import { PRESET_ROUTINE_ABC } from './data/defaultRoutines.js';
 
-    // Função principal que decide o que mostrar
-    function render() {
-        const nomeUsuario = localStorage.getItem('monstro-nome');
-        const treinoAtual = localStorage.getItem('monstro-treino-atual');
+/**
+ * App - Controlador Principal da Aplicação Treino Monstro
+ * Arquitetura de Máquina de Estados / Router Client-side em Vanilla JS
+ */
+class App {
+    static STATES = {
+        ONBOARDING: 'onboarding',
+        CHOOSE_PLAN: 'choose-plan',
+        CREATE_WORKOUT: 'create-workout',
+        DASHBOARD: 'dashboard',
+        TRACKER: 'tracker'
+    };
 
-        if (!nomeUsuario) {
-            renderBoasVindas();
-        } else {
-            renderDashboard(nomeUsuario, !!treinoAtual);
-        }
+    constructor() {
+        this.container = document.getElementById('app');
+        this.currentState = null;
+        this.stateParams = {};
     }
 
-    // Tela 1: Pede o nome
-    function renderBoasVindas() {
-        appContainer.innerHTML = `
-            <div class="flex flex-col items-center">
-                <h1 class="text-3xl font-bold mb-6 text-center text-monstro-green">Bem-vindo(a) Monstro(a)!</h1>
-                <p class="mb-4 text-center text-gray-300">Como você quer ser chamado(a)?</p>
-                
-                <form id="form-nome" class="w-full flex flex-col gap-4">
-                    <input type="text" id="input-nome" placeholder="Digite seu nome..." required
-                        class="p-3 rounded bg-monstro-gray border border-monstro-purple text-white focus:outline-none focus:ring-2 focus:ring-monstro-green">
-                    <button type="submit" class="w-full bg-monstro-purple hover:bg-purple-700 text-white font-bold py-3 px-4 rounded uppercase">
-                        Começar
-                    </button>
-                </form>
-            </div>
-        `;
+    init() {
+        // Verifica parâmetros da URL para deep linking
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedView = urlParams.get('view');
 
-        // Adiciona o evento de submit no formulário recém-criado
-        document.getElementById('form-nome').addEventListener('submit', (e) => {
-            e.preventDefault(); // Evita recarregar a página
-            const nome = document.getElementById('input-nome').value.trim();
-            
-            if (nome) {
-                localStorage.setItem('monstro-nome', nome);
-                render(); // Chama o render novamente para atualizar a tela
+        const userName = StorageService.getUserName();
+        const workoutPlan = StorageService.getWorkoutPlan();
+        const activeSession = StorageService.getActiveSession();
+
+        if (!userName) {
+            this.navigate(App.STATES.ONBOARDING);
+            return;
+        }
+
+        if (requestedView === 'create') {
+            this.navigate(App.STATES.CREATE_WORKOUT);
+            return;
+        }
+
+        if (requestedView === 'tracker' && activeSession) {
+            this.navigate(App.STATES.TRACKER, { session: activeSession });
+            return;
+        }
+
+        if (!workoutPlan) {
+            this.navigate(App.STATES.CHOOSE_PLAN);
+            return;
+        }
+
+        this.navigate(App.STATES.DASHBOARD);
+    }
+
+    /**
+     * Navega entre estados da aplicação
+     * @param {string} state 
+     * @param {Object} params 
+     */
+    navigate(state, params = {}) {
+        this.currentState = state;
+        this.stateParams = params;
+        this.render();
+    }
+
+    render() {
+        if (!this.container) return;
+
+        // Limpa visualização anterior
+        this.container.innerHTML = '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        switch (this.currentState) {
+            case App.STATES.ONBOARDING: {
+                const view = new OnboardingView(this.container, () => {
+                    const plan = StorageService.getWorkoutPlan();
+                    if (plan) {
+                        this.navigate(App.STATES.DASHBOARD);
+                    } else {
+                        this.navigate(App.STATES.CHOOSE_PLAN);
+                    }
+                });
+                view.render();
+                break;
             }
-        });
-    }
 
-    // Tela 2: Dashboard inicial
-    function renderDashboard(nomeUsuario, temTreino) {
-        appContainer.innerHTML = `
-            <div class="flex flex-col items-center">
-                <h1 class="text-2xl font-bold mb-8 text-center">
-                    E aí, <span class="text-monstro-green">${nomeUsuario}</span>!? Pronto para o monstro sair da jaula?
-                </h1>
-                
-                <div id="botoes-container" class="w-full flex flex-col gap-4">
-                    </div>
-            </div>
-        `;
+            case App.STATES.CHOOSE_PLAN: {
+                const view = new ChoosePlanView(this.container, {
+                    onSelectPreset: (preset) => {
+                        this.navigate(App.STATES.DASHBOARD);
+                    },
+                    onCreateCustom: () => {
+                        this.navigate(App.STATES.CREATE_WORKOUT);
+                    },
+                    onReload: () => {
+                        this.init();
+                    }
+                });
+                view.render();
+                break;
+            }
 
-        const botoesContainer = document.getElementById('botoes-container');
+            case App.STATES.CREATE_WORKOUT: {
+                const view = new CreateWorkoutView(this.container, {
+                    onSave: (savedPlan) => {
+                        this.navigate(App.STATES.DASHBOARD);
+                    },
+                    onCancel: () => {
+                        const existingPlan = StorageService.getWorkoutPlan();
+                        if (existingPlan) {
+                            this.navigate(App.STATES.DASHBOARD);
+                        } else {
+                            this.navigate(App.STATES.CHOOSE_PLAN);
+                        }
+                    }
+                });
+                view.render();
+                break;
+            }
 
-        if (temTreino) {
-            botoesContainer.innerHTML = `
-                <button id="btn-continuar" class="w-full bg-monstro-green hover:bg-green-400 text-monstro-black font-bold py-4 px-4 rounded-lg text-lg uppercase shadow-lg shadow-monstro-green/20">
-                    Meu Treino (Continuar)
-                </button>
-            `;
-            // Redireciona para a página de execução usando navegação nativa do navegador
-            document.getElementById('btn-continuar').addEventListener('click', () => {
-                window.location.href = 'tracker.html';
-            });
-        } else {
-            botoesContainer.innerHTML = `
-                <button id="btn-novo" class="w-full bg-monstro-purple hover:bg-purple-700 text-white font-bold py-4 px-4 rounded-lg text-lg uppercase shadow-lg shadow-monstro-purple/20">
-                    Novo Treino
-                </button>
-            `;
-            // Redireciona para a página de criação
-            document.getElementById('btn-novo').addEventListener('click', () => {
-                window.location.href = 'novo-treino.html';
-            });
+            case App.STATES.DASHBOARD: {
+                const view = new DashboardView(this.container, {
+                    onStartDay: (plan, day) => {
+                        const newSession = TrackerSessionView.createSessionFromDay(plan, day);
+                        StorageService.setActiveSession(newSession);
+                        this.navigate(App.STATES.TRACKER, { session: newSession });
+                    },
+                    onResumeSession: () => {
+                        const activeSession = StorageService.getActiveSession();
+                        this.navigate(App.STATES.TRACKER, { session: activeSession });
+                    },
+                    onChangePlan: () => {
+                        this.navigate(App.STATES.CHOOSE_PLAN);
+                    },
+                    onReload: () => {
+                        this.init();
+                    }
+                });
+                view.render();
+                break;
+            }
+
+            case App.STATES.TRACKER: {
+                const sessionToTrack = this.stateParams.session || StorageService.getActiveSession();
+                const view = new TrackerSessionView(this.container, {
+                    session: sessionToTrack,
+                    onFinish: (record) => {
+                        this.navigate(App.STATES.DASHBOARD);
+                    },
+                    onCancel: () => {
+                        this.navigate(App.STATES.DASHBOARD);
+                    },
+                    onExit: () => {
+                        this.navigate(App.STATES.DASHBOARD);
+                    }
+                });
+                view.render();
+                break;
+            }
+
+            default:
+                this.init();
+                break;
         }
     }
+}
 
-    // Inicia a aplicação verificando a tela correta
-    render();
+// Inicializa quando o DOM estiver pronto
+document.addEventListener('DOMContentLoaded', () => {
+    const app = new App();
+    app.init();
+    window.monstroApp = app; // Para debug ou acesso global se necessário
 });
