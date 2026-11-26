@@ -170,7 +170,7 @@ export class DashboardView {
                         </div>
                     ` : `
                         <div class="space-y-3">
-                            ${history.slice(0, 5).map(record => {
+                            ${history.slice(0, 5).map((record, idx) => {
                                 const recDate = new Date(record.completedAt || record.dataFim || record.startedAt || Date.now());
                                 const dateFormatted = recDate.toLocaleDateString('pt-BR', {
                                     day: '2-digit',
