@@ -1,6 +1,8 @@
 /**
- * Componente de Modal para Exibição de Vídeo do Exercício
+ * Componente de Modal para Exibição de Animação do Exercício
  */
+import { ExerciseAnimation } from './exerciseAnimation.js';
+
 export class VideoModal {
     static open(exercise) {
         // Remove modal anterior se houver
@@ -10,10 +12,6 @@ export class VideoModal {
         const modal = document.createElement('div');
         modal.id = 'monstro-video-modal';
         modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn';
-
-        const embedUrl = exercise.videoLink 
-            ? `https://www.youtube.com/embed/${exercise.videoLink}?autoplay=1&rel=0&modestbranding=1`
-            : null;
 
         modal.innerHTML = `
             <div class="bg-monstro-gray border border-monstro-purple/50 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl transform transition-all">
@@ -28,18 +26,7 @@ export class VideoModal {
                 </div>
 
                 <div class="w-full aspect-video bg-black flex items-center justify-center">
-                    ${embedUrl ? `
-                        <iframe 
-                            class="w-full h-full" 
-                            src="${embedUrl}" 
-                            title="Vídeo de ${exercise.name}" 
-                            frameborder="0" 
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                            allowfullscreen>
-                        </iframe>
-                    ` : `
-                        <p class="text-gray-400 text-sm">Nenhum vídeo disponível para este exercício.</p>
-                    `}
+                    ${ExerciseAnimation.render(exercise)}
                 </div>
 
                 <div class="p-4 bg-monstro-black/50 space-y-2">
