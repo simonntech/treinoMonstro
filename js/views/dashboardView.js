@@ -138,7 +138,7 @@ export class DashboardView {
                                             <span class="text-monstro-green font-bold">${ex.series}x${ex.repetitions}</span>
                                         </div>
                                     </div>
-                                    <button class="dash-video-btn p-2 rounded-xl bg-monstro-black text-monstro-purple hover:text-white border border-gray-700 hover:border-monstro-purple transition-colors" data-id="${ex.id}" title="Ver demonstração em vídeo">
+                                    <button class="dash-video-btn p-2 rounded-xl bg-monstro-black text-monstro-purple hover:text-white border border-gray-700 hover:border-monstro-purple transition-colors" data-id="${ex.id}" title="Visualizar exercício">
                                         ▶
                                     </button>
                                 </div>

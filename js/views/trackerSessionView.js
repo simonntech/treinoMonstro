@@ -1,5 +1,6 @@
 import { StorageService } from '../services/storageService.js';
 import { VideoModal } from '../components/videoModal.js';
+import { ExerciseAnimation } from '../components/exerciseAnimation.js';
 import { ConfirmModal } from '../components/confirmModal.js';
 import { exercisesDB } from '../data/exercisesDB.js';
 
@@ -15,9 +16,53 @@ export class TrackerSessionView {
 
         // Se uma sessão foi passada, usa ela; senão busca do Storage
         this.session = session || StorageService.getActiveSession();
+        this.restSecondsLeft = 0;
+        this.restTimerInterval = null;
 
         if (!this.session) {
             console.error('Nenhuma sessão de treino informada para o Tracker.');
+        }
+    }
+
+    startRestTimer(seconds = 60) {
+        if (this.restTimerInterval) {
+            clearInterval(this.restTimerInterval);
+            this.restTimerInterval = null;
+        }
+        this.restSecondsLeft = seconds;
+        this.updateRestTimerUI();
+
+        this.restTimerInterval = setInterval(() => {
+            this.restSecondsLeft--;
+            if (this.restSecondsLeft <= 0) {
+                this.stopRestTimer();
+            } else {
+                this.updateRestTimerUI();
+            }
+        }, 1000);
+    }
+
+    stopRestTimer() {
+        if (this.restTimerInterval) {
+            clearInterval(this.restTimerInterval);
+            this.restTimerInterval = null;
+        }
+        this.restSecondsLeft = 0;
+        this.updateRestTimerUI();
+    }
+
+    updateRestTimerUI() {
+        const banner = this.container.querySelector('#rest-timer-banner');
+        if (!banner) return;
+
+        if (this.restSecondsLeft > 0) {
+            banner.classList.remove('hidden');
+            const display = banner.querySelector('#rest-timer-display');
+            const bar = banner.querySelector('#rest-timer-bar');
+            if (display) display.textContent = `${this.restSecondsLeft}s`;
+            if (bar) bar.style.width = `${(this.restSecondsLeft / 60) * 100}%`;
+        } else {
+            banner.classList.add('hidden');
         }
     }
 
@@ -132,15 +177,27 @@ export class TrackerSessionView {
 
                 <!-- Lista de Exercícios -->
                 <div class="space-y-4">
-                    ${this.session.exercises.map((ex, exIdx) => {
-                        const isAllDone = (ex.completedSets || []).every(Boolean);
-                        return `
-                            <div class="bg-monstro-gray p-4 rounded-2xl border ${isAllDone ? 'border-monstro-green/70 bg-monstro-gray/90' : 'border-gray-700'} shadow-md transition-all">
+                    ${(() => {
+                        const firstIncomplete = this.session.exercises.findIndex(e => !(e.completedSets || []).every(Boolean));
+                        const activeExIndex = firstIncomplete !== -1 ? firstIncomplete : 0;
+                        return this.session.exercises.map((ex, exIdx) => {
+                            const isAllDone = (ex.completedSets || []).every(Boolean);
+                            const isActive = exIdx === activeExIndex;
+                            const cardClasses = isAllDone
+                                ? 'p-3.5 border border-monstro-green/70 bg-monstro-gray/90 opacity-85'
+                                : isActive
+                                    ? 'p-5 border-2 border-monstro-purple bg-monstro-gray shadow-xl shadow-monstro-purple/20'
+                                    : 'p-3.5 border border-gray-700 bg-monstro-gray opacity-85';
+                            const animHeight = isActive ? 'h-56' : 'h-24';
+
+                            return `
+                            <div class="rounded-2xl shadow-md transition-all ${cardClasses}">
                                 <!-- Topo do Card -->
                                 <div class="flex items-start justify-between mb-3">
                                     <div class="flex-1 pr-2">
                                         <div class="flex items-center gap-2">
-                                            <h3 class="font-bold text-base text-white leading-tight">${ex.name}</h3>
+                                            ${isActive && !isAllDone ? '<span class="px-2 py-0.5 rounded-full bg-monstro-purple/20 border border-monstro-purple text-monstro-purple text-[10px] font-black uppercase">Em execução</span>' : ''}
+                                            <h3 class="font-bold ${isActive ? 'text-lg' : 'text-base'} text-white leading-tight">${ex.name}</h3>
                                             ${isAllDone ? '<span class="text-monstro-green font-bold text-xs">✓ Concluído</span>' : ''}
                                         </div>
                                         <div class="flex items-center gap-2 mt-0.5">
@@ -149,12 +206,14 @@ export class TrackerSessionView {
                                             <span class="text-xs text-monstro-green font-bold">Meta: ${ex.series} séries de ${ex.repetitions} reps</span>
                                         </div>
                                     </div>
-
-                                    <!-- Botão de Vídeo -->
-                                    <button class="btn-play-video-tracker flex items-center gap-1 py-1.5 px-2.5 bg-monstro-black hover:bg-gray-800 border border-monstro-purple/40 text-monstro-purple hover:text-white rounded-xl text-xs font-bold transition-colors" data-id="${ex.id}" title="Ver demonstração em vídeo">
-                                        <span>▶</span> Vídeo
-                                    </button>
                                 </div>
+
+                                ${isActive && !isAllDone ? `
+                                <!-- Demonstração Visual do Exercício -->
+                                <div class="btn-play-video-tracker cursor-pointer w-full h-56 rounded-xl overflow-hidden border border-gray-800 hover:border-monstro-purple/60 transition-all mb-3" data-id="${ex.id}" title="Toque para ampliar">
+                                    ${ExerciseAnimation.render(ex)}
+                                </div>
+                                ` : ''}
 
                                 <!-- Registro Opcional de Carga (kg) -->
                                 <div class="flex items-center justify-between py-2 border-y border-gray-800/80 mb-3 text-xs">
@@ -194,7 +253,28 @@ export class TrackerSessionView {
                                 </div>
                             </div>
                         `;
-                    }).join('')}
+                        }).join('');
+                    })()}
+                </div>
+
+                <!-- Card Flutuante de Descanso 60s (por cima de tudo) -->
+                <div id="rest-timer-banner" class="${this.restSecondsLeft > 0 ? '' : 'hidden'} fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-50 bg-monstro-gray/95 backdrop-blur-md border-2 border-monstro-purple rounded-2xl p-4 shadow-2xl shadow-black/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-3 h-3 rounded-full bg-monstro-green animate-pulse"></span>
+                            <div>
+                                <span class="block text-xs font-black uppercase tracking-wider text-white">Descanso da Série</span>
+                                <span class="block text-[11px] text-gray-400">Prepare-se para a próxima</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="rest-timer-display" class="text-2xl font-black text-monstro-green tabular-nums">${this.restSecondsLeft}s</span>
+                            <button id="btn-skip-rest" class="w-8 h-8 flex items-center justify-center rounded-full bg-monstro-black text-gray-300 hover:text-white hover:bg-monstro-purple border border-gray-700 text-xs font-bold transition-colors" title="Pular descanso">✕</button>
+                        </div>
+                    </div>
+                    <div class="w-full h-2 bg-monstro-black rounded-full overflow-hidden">
+                        <div id="rest-timer-bar" class="h-full bg-gradient-to-r from-monstro-purple to-monstro-green transition-all duration-1000 ease-linear" style="width: ${(this.restSecondsLeft / 60) * 100}%"></div>
+                    </div>
                 </div>
 
                 <!-- Botão Fixo de Finalizar Treino -->
@@ -214,9 +294,16 @@ export class TrackerSessionView {
     attachEvents() {
         // Pausar / Salvar e Sair
         this.container.querySelector('#btn-pause-exit').addEventListener('click', () => {
+            this.stopRestTimer();
             StorageService.setActiveSession(this.session);
             this.onExit();
         });
+
+        // Pular descanso
+        const skipRestBtn = this.container.querySelector('#btn-skip-rest');
+        if (skipRestBtn) {
+            skipRestBtn.addEventListener('click', () => this.stopRestTimer());
+        }
 
         // Cancelar / Descartar Sessão
         this.container.querySelector('#btn-discard-session').addEventListener('click', () => {
@@ -226,6 +313,7 @@ export class TrackerSessionView {
                 confirmText: 'Sim, Cancelar Treino',
                 isDanger: true,
                 onConfirm: () => {
+                    this.stopRestTimer();
                     StorageService.clearActiveSession();
                     this.onCancel();
                 }
@@ -263,6 +351,9 @@ export class TrackerSessionView {
                 if (ex && ex.completedSets) {
                     ex.completedSets[setIdx] = !ex.completedSets[setIdx];
                     StorageService.setActiveSession(this.session);
+                    if (ex.completedSets[setIdx]) {
+                        this.startRestTimer(60);
+                    }
                     this.render();
                 }
             });
@@ -283,6 +374,7 @@ export class TrackerSessionView {
                 confirmText: 'Concluir Treino!',
                 isDanger: false,
                 onConfirm: () => {
+                    this.stopRestTimer();
                     const finishedRecord = StorageService.saveFinishedSession(this.session);
                     this.onFinish(finishedRecord);
                 }

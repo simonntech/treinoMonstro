@@ -143,7 +143,7 @@ export class ChoosePlanView {
                                 <span class="font-semibold text-white">• ${ex.name}</span>
                                 <div class="flex items-center gap-2">
                                     <span class="text-gray-400">${ex.series}x${ex.repetitions}</span>
-                                    <button class="preview-video-btn text-monstro-purple hover:text-white p-1" data-id="${ex.id}" title="Ver vídeo">
+                                    <button class="preview-video-btn text-monstro-purple hover:text-white p-1" data-id="${ex.id}" title="Visualizar exercício">
                                         ▶
                                     </button>
                                 </div>

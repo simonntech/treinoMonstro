@@ -112,7 +112,7 @@ export class CreateWorkoutView {
                             <div class="bg-monstro-black/70 p-3.5 rounded-xl border border-gray-800 flex flex-col gap-2.5">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
-                                        <button class="btn-play-video text-monstro-purple hover:text-white p-1" data-id="${ex.id}" title="Ver vídeo do exercício">
+                                        <button class="btn-play-video text-monstro-purple hover:text-white p-1" data-id="${ex.id}" title="Visualizar exercício">
                                             ▶
                                         </button>
                                         <div>
@@ -345,7 +345,7 @@ export class CreateWorkoutView {
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <button class="picker-video-btn p-2 rounded-lg bg-gray-800 text-monstro-purple hover:text-white transition-colors" data-id="${ex.id}" title="Ver vídeo">
+                            <button class="picker-video-btn p-2 rounded-lg bg-gray-800 text-monstro-purple hover:text-white transition-colors" data-id="${ex.id}" title="Visualizar exercício">
                                 ▶
                             </button>
                             <button 

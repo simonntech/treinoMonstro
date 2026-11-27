@@ -2,7 +2,36 @@
  * Componente de Animação Ilustrada para Exercícios
  * Gera ilustrações vetoriais articuladas com destaque muscular e equipamentos detalhados.
  */
+const AVAILABLE_IMAGES = new Set([
+    'barra-fixa',
+    'cross-over',
+    'crucifixo-halter',
+    'flexao-bracos',
+    'hiperextensao-lombar',
+    'paralelas-peito',
+    'peck-deck',
+    'pull-over-halter',
+    'pulldown-corda',
+    'puxada-frontal',
+    'puxada-supinada',
+    'remada-baixa',
+    'remada-cavalinho',
+    'remada-curvada',
+    'remada-serrote',
+    'supino-halter',
+    'supino-inclinado-halter',
+    'supino-inclinado',
+    'supino-reto'
+]);
+
 export class ExerciseAnimation {
+    static getImagePath(exercise) {
+        const id = (exercise?.id || '').toLowerCase().replace(/_/g, '-');
+        if (AVAILABLE_IMAGES.has(id)) {
+            return `public/${id}.jpg`;
+        }
+        return null;
+    }
     static getPattern(exercise) {
         const text = `${exercise?.id || ''} ${exercise?.name || ''}`.toLowerCase();
         const group = (exercise?.muscleGroup || '').toLowerCase();
@@ -38,8 +67,22 @@ export class ExerciseAnimation {
     }
 
     static render(exercise) {
-        const pattern = this.getPattern(exercise);
+        const imagePath = this.getImagePath(exercise);
         const groupLabel = exercise?.muscleGroup ? exercise.muscleGroup.toUpperCase() : 'EXERCÍCIO';
+
+        if (imagePath) {
+            return `
+                <div class="relative w-full h-full bg-[#0a0a0f] flex items-center justify-center overflow-hidden select-none">
+                    <img src="${imagePath}" alt="${exercise?.name || 'Exercício'}" class="w-full h-full object-contain" loading="lazy">
+                    <div class="absolute bottom-3 left-3 z-20 flex items-center gap-2 px-3 py-1 rounded-full bg-black/75 border border-monstro-purple/40 backdrop-blur-sm shadow-lg">
+                        <span class="w-2 h-2 rounded-full bg-monstro-green"></span>
+                        <span class="text-[10px] font-bold tracking-widest text-gray-200 uppercase">${groupLabel}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        const pattern = this.getPattern(exercise);
 
         return `
             <div class="relative w-full h-full bg-gradient-to-b from-[#13131d] to-[#0a0a0f] flex items-center justify-center overflow-hidden select-none">
