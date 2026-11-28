@@ -2,33 +2,52 @@
  * Componente de Animação Ilustrada para Exercícios
  * Gera ilustrações vetoriais articuladas com destaque muscular e equipamentos detalhados.
  */
-const AVAILABLE_IMAGES = new Set([
-    'barra-fixa',
-    'cross-over',
-    'crucifixo-halter',
-    'flexao-bracos',
-    'hiperextensao-lombar',
-    'paralelas-peito',
-    'peck-deck',
-    'pull-over-halter',
-    'pulldown-corda',
-    'puxada-frontal',
-    'puxada-supinada',
-    'remada-baixa',
-    'remada-cavalinho',
-    'remada-curvada',
-    'remada-serrote',
-    'supino-halter',
-    'supino-inclinado-halter',
-    'supino-inclinado',
-    'supino-reto'
-]);
+/**
+ * Mapeamento de IDs do catálogo (exercisesDB) para arquivos de imagem em public/
+ * Exercícios sem imagem mapeada utilizam automaticamente as animações SVG articuladas.
+ */
+const IMAGE_MAP = {
+    'barra-fixa': 'barra-fixa.jpg',
+    'crossover': 'cross-over.jpg',
+    'cross-over': 'cross-over.jpg',
+    'crucifixo-halteres': 'crucifixo-halter.jpg',
+    'crucifixo-halter': 'crucifixo-halter.jpg',
+    'crucifixo-inverso': 'crucifixo-inverso.jpg',
+    'desenvolvimento-halteres': 'desenvolvimento-halteres.jpg',
+    'desenvolvimento-ombro': 'desenvolvimento-ombro.jpg',
+    'elevacao-frontal': 'elevacao-frontal.jpg',
+    'elevacao-lateral-polia': 'elevacao-lateral-polia.jpg',
+    'elevacao-lateral': 'elevacao-lateral.jpg',
+    'encolhimento-trapezio': 'encolhimento-trapezio.jpg',
+    'face-pull': 'face-pull.jpg',
+    'flexao-de-bracos': 'flexao-bracos.jpg',
+    'flexao-bracos': 'flexao-bracos.jpg',
+    'hiperextensao-lombar': 'hiperextensao-lombar.jpg',
+    'paralelas-peito': 'paralelas-peito.jpg',
+    'peck-deck': 'peck-deck.jpg',
+    'pullover-halteres': 'pull-over-halter.jpg',
+    'pull-over-halter': 'pull-over-halter.jpg',
+    'pulldown-corda': 'pulldown-corda.jpg',
+    'puxada-frontal': 'puxada-frontal.jpg',
+    'puxada-supinada': 'puxada-supinada.jpg',
+    'remada-alta': 'remada-alta.jpg',
+    'remada-baixa': 'remada-baixa.jpg',
+    'remada-cavalinho': 'remada-cavalinho.jpg',
+    'remada-curvada': 'remada-curvada.jpg',
+    'remada-serrote': 'remada-serrote.jpg',
+    'supino-halteres': 'supino-halter.jpg',
+    'supino-halter': 'supino-halter.jpg',
+    'supino-inclinado-halteres': 'supino-inclinado-halter.jpg',
+    'supino-inclinado-halter': 'supino-inclinado-halter.jpg',
+    'supino-inclinado': 'supino-inclinado.jpg',
+    'supino-reto': 'supino-reto.jpg'
+};
 
 export class ExerciseAnimation {
     static getImagePath(exercise) {
         const id = (exercise?.id || '').toLowerCase().replace(/_/g, '-');
-        if (AVAILABLE_IMAGES.has(id)) {
-            return `public/${id}.jpg`;
+        if (IMAGE_MAP[id]) {
+            return `public/${IMAGE_MAP[id]}`;
         }
         return null;
     }
