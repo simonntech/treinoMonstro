@@ -35,12 +35,20 @@ const IMAGE_MAP = {
     'remada-cavalinho': 'remada-cavalinho.jpg',
     'remada-curvada': 'remada-curvada.jpg',
     'remada-serrote': 'remada-serrote.jpg',
+    'rosca-alternada': 'rosca-alternada.jpg',
+    'rosca-concentrada': 'rosca-concentrada.jpg',
+    'rosca-direta': 'rosca-direta.jpg',
+    'rosca-inclinada': 'rosca-inclinada.jpg',
+    'rosca-inversa': 'rosca-inversa.jpg',
+    'rosca-martelo': 'rosca-martelo.jpg',
+    'rosca-scott': 'rosca-scott.jpg',
     'supino-halteres': 'supino-halter.jpg',
     'supino-halter': 'supino-halter.jpg',
     'supino-inclinado-halteres': 'supino-inclinado-halter.jpg',
     'supino-inclinado-halter': 'supino-inclinado-halter.jpg',
     'supino-inclinado': 'supino-inclinado.jpg',
-    'supino-reto': 'supino-reto.jpg'
+    'supino-reto': 'supino-reto.jpg',
+    'triceps-polia': 'triceps-polia.jpg'
 };
 
 export class ExerciseAnimation {
