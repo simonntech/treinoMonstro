@@ -35,6 +35,9 @@ const IMAGE_MAP = {
     'remada-cavalinho': 'remada-cavalinho.jpg',
     'remada-curvada': 'remada-curvada.jpg',
     'remada-serrote': 'remada-serrote.jpg',
+    'agachamento-livre': 'agachamento-livre.jpg',
+    'leg-press': 'leg-press.jpg',
+    'cadeira-extensora': 'cadeira-extensora.jpg',
     'rosca-alternada': 'rosca-alternada.jpg',
     'rosca-concentrada': 'rosca-concentrada.jpg',
     'rosca-direta': 'rosca-direta.jpg',
@@ -48,11 +51,21 @@ const IMAGE_MAP = {
     'supino-inclinado-halter': 'supino-inclinado-halter.jpg',
     'supino-inclinado': 'supino-inclinado.jpg',
     'supino-reto': 'supino-reto.jpg',
-    'triceps-polia': 'triceps-polia.jpg'
+    'triceps-polia': 'triceps-polia.jpg',
+    'triceps-corda': 'triceps-corda.jpg',
+    'triceps-testa': 'triceps-testa.jpg',
+    'triceps-frances': 'triceps-frances.jpg',
+    'triceps-banco': 'triceps-banco.jpg',
+    'triceps-coice': 'triceps-coice.jpg'
 };
 
 export class ExerciseAnimation {
     static getImagePath(exercise) {
+        const configuredPath = (exercise?.imgPath || '').trim();
+        if (configuredPath) {
+            return configuredPath;
+        }
+
         const id = (exercise?.id || '').toLowerCase().replace(/_/g, '-');
         if (IMAGE_MAP[id]) {
             return `public/${IMAGE_MAP[id]}`;

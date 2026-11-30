@@ -39,8 +39,7 @@ export class DashboardView {
                 muscleGroup: 'Geral',
                 series: 3,
                 repetitions: 12,
-                description: '',
-                videoLink: ''
+                description: ''
             };
             const custom = (selectedDay.exercisesCustom || []).find(c => c.id === id);
             return {

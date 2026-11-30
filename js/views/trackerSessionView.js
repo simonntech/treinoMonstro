@@ -76,8 +76,7 @@ export class TrackerSessionView {
                 name: 'Exercício',
                 muscleGroup: 'Geral',
                 series: 3,
-                repetitions: 12,
-                videoLink: ''
+                repetitions: 12
             };
 
             // Se o plano tiver customizações de séries/reps
@@ -90,7 +89,6 @@ export class TrackerSessionView {
                 name: base.name,
                 muscleGroup: base.muscleGroup,
                 description: base.description || '',
-                videoLink: base.videoLink || '',
                 series: seriesCount,
                 repetitions: repsCount,
                 charge: 0,

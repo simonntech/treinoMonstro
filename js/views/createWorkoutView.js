@@ -29,7 +29,7 @@ export class CreateWorkoutView {
         this.days = template.suggestedDays.map(d => ({
             letter: d.letter,
             title: d.title,
-            exercises: [] // Array de { id, name, muscleGroup, series, repetitions, videoLink }
+            exercises: [] // Array de { id, name, muscleGroup, series, repetitions }
         }));
 
         this.activeDayIndex = 0;
@@ -387,8 +387,7 @@ export class CreateWorkoutView {
                             name: ex.name,
                             muscleGroup: ex.muscleGroup,
                             series: ex.series || 3,
-                            repetitions: ex.repetitions || 12,
-                            videoLink: ex.videoLink
+                            repetitions: ex.repetitions || 12
                         });
                     }
                     renderList();
