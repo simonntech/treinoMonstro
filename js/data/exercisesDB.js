@@ -498,7 +498,7 @@ export const exercisesDB = [
         description: "Foco nos isquiotibiais (posterior de coxa) com contração isolada.",
         series: 4,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/mesa-flexora.jpg"
     },
     {
         id: "cadeira-flexora",
@@ -508,7 +508,7 @@ export const exercisesDB = [
         description: "Posterior de coxa com os quadris flexionados, aumentando o alongamento.",
         series: 4,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/cadeira-flexora.jpg"
     },
     {
         id: "stiff",
@@ -518,7 +518,7 @@ export const exercisesDB = [
         description: "Alongamento e força extrema para posterior de coxa e glúteos.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/stiff.jpg"
     },
     {
         id: "afundo",
@@ -528,7 +528,7 @@ export const exercisesDB = [
         description: "Trabalho unilateral de alta demanda para quadríceps e estabilidade.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/afundo.jpg"
     },
     {
         id: "agachamento-bulgaro",
@@ -538,7 +538,7 @@ export const exercisesDB = [
         description: "Um dos exercícios mais intensos para quadríceps e glúteos com perna elevada.",
         series: 3,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/agachamento-bulgaro.jpg"
     },
     {
         id: "agachamento-hack",
@@ -548,7 +548,7 @@ export const exercisesDB = [
         description: "Foco profundo no vasto lateral e reto femoral com apoio total nas costas.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/agachamento-hack.jpg"
     },
     {
         id: "agachamento-sumo",
@@ -558,7 +558,7 @@ export const exercisesDB = [
         description: "Pés afastados para recrutar adutores da coxa e glúteo máximo.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/agachamento-sumo.jpg"
     },
 
     // =========================================================================
@@ -572,7 +572,7 @@ export const exercisesDB = [
         description: "O exercício de maior ativação eletromiográfica para glúteo máximo.",
         series: 4,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/elevacao-pelvica.jpg"
     },
     {
         id: "coice-gluteo",
@@ -582,7 +582,7 @@ export const exercisesDB = [
         description: "Isolamento da extensão de quadril mantendo tensão contínua no cabo.",
         series: 3,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/coice-gluteo.jpg"
     },
     {
         id: "cadeira-abdutora",
