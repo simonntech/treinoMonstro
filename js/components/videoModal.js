@@ -1,5 +1,5 @@
 /**
- * Componente de Modal para Exibição de Animação do Exercício
+ * Componente de Modal para Exibição da Imagem do Exercício
  */
 
 export class VideoModal {
@@ -24,8 +24,8 @@ export class VideoModal {
                     </button>
                 </div>
 
-                <div class="w-full aspect-video flex items-center justify-center">
-                    ${ExerciseAnimation.render(exercise)}
+                <div class="w-full aspect-video flex items-center justify-center bg-black">
+                    <img src="${exercise.imgPath}" alt="${exercise.name}" class="w-full h-full object-contain">
                 </div>
 
                 <div class="p-4 bg-monstro-black/50 space-y-2">

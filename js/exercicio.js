@@ -1,5 +1,4 @@
 import { exercisesDB } from './data/exercisesDB.js';
-import { ExerciseAnimation } from './components/exerciseAnimation.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
@@ -25,5 +24,5 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ex-reps').textContent = `${exercicio.repetitions || 12} reps`;
 
     const videoContainer = document.getElementById('video-container');
-    videoContainer.innerHTML = ExerciseAnimation.render(exercicio);
+    videoContainer.innerHTML = `<img src="${exercicio.imgPath}" alt="${exercicio.name}" class="w-full h-full object-contain">`;
 });
