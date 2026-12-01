@@ -25,7 +25,7 @@ export class VideoModal {
                     </button>
                 </div>
 
-                <div class="w-full aspect-video bg-black flex items-center justify-center">
+                <div class="w-full aspect-video flex items-center justify-center">
                     ${ExerciseAnimation.render(exercise)}
                 </div>
 

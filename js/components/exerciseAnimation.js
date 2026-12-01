@@ -112,8 +112,8 @@ export class ExerciseAnimation {
 
         if (imagePath) {
             return `
-                <div class="relative w-full h-full bg-[#0a0a0f] flex items-center justify-center overflow-hidden select-none">
-                    <img src="${imagePath}" alt="${exercise?.name || 'Exercício'}" class="w-full h-full object-contain" loading="lazy">
+                <div class="relative w-full h-full flex items-center justify-center overflow-hidden select-none">
+                    <img src="${imagePath}" alt="${exercise?.name || 'Exercício'}" class="w-full h-full object-cover" loading="lazy">
                     <div class="absolute bottom-3 left-3 z-20 flex items-center gap-2 px-3 py-1 rounded-full bg-black/75 border border-monstro-purple/40 backdrop-blur-sm shadow-lg">
                         <span class="w-2 h-2 rounded-full bg-monstro-green"></span>
                         <span class="text-[10px] font-bold tracking-widest text-gray-200 uppercase">${groupLabel}</span>
