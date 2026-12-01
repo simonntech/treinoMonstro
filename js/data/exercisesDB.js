@@ -592,7 +592,7 @@ export const exercisesDB = [
         description: "Isola o glúteo médio e mínimo, essencial para estabilidade e contorno lateral.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/cadeira-abdutora.jpg"
     },
 
     // =========================================================================
@@ -606,7 +606,7 @@ export const exercisesDB = [
         description: "Foco no gastrocnêmio com joelhos estendidos e amplitude completa.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/panturrilha-em-pe.jpg"
     },
     {
         id: "panturrilha-sentado",
@@ -616,7 +616,7 @@ export const exercisesDB = [
         description: "Foco no músculo sóleo com joelhos flexionados.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/panturrilha-sentado.jpg"
     },
     {
         id: "panturrilha-leg-press",
@@ -626,7 +626,7 @@ export const exercisesDB = [
         description: "Permite trabalhar com boa carga mantendo o tronco seguro e apoiado.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/panturrilha-leg-press.jpg"
     },
 
     // =========================================================================
@@ -640,7 +640,7 @@ export const exercisesDB = [
         description: "Flexão da coluna torácica com foco na porção superior do reto abdominal.",
         series: 3,
         repetitions: 20,
-        imgPath: ""
+        imgPath: "public/abdominal-tradicional.jpg"
     },
     {
         id: "abdominal-infra",
@@ -650,7 +650,7 @@ export const exercisesDB = [
         description: "Elevação de pernas com foco na porção inferior do abdômen.",
         series: 3,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/abdominal-infra.jpg"
     },
     {
         id: "abdominal-polia",
@@ -660,7 +660,7 @@ export const exercisesDB = [
         description: "Permite progressão real de carga hipertrófica para o abdômen.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/abdominal-polia.jpg"
     },
     {
         id: "prancha",
@@ -670,7 +670,7 @@ export const exercisesDB = [
         description: "Fortalecimento do transverso abdominal, core e estabilidade global.",
         series: 3,
         repetitions: 45, // segundos
-        imgPath: ""
+        imgPath: "public/prancha.jpg"
     },
     {
         id: "prancha-lateral",
@@ -680,7 +680,7 @@ export const exercisesDB = [
         description: "Estabilização lateral, oblíquos e quadrado lombar.",
         series: 3,
         repetitions: 30, // segundos cada lado
-        imgPath: ""
+        imgPath: "public/prancha-lateral.jpg"
     },
     {
         id: "roda-abdominal",
@@ -690,7 +690,7 @@ export const exercisesDB = [
         description: "Um dos exercícios mais desafiadores e eficientes de anti-extensão do core.",
         series: 3,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/roda-abdominal.jpg"
     },
     {
         id: "abdominal-bicicleta",
@@ -700,7 +700,7 @@ export const exercisesDB = [
         description: "Rotação de tronco para recrutar oblíquos internos e externos.",
         series: 3,
         repetitions: 20,
-        imgPath: ""
+        imgPath: "public/abdominal-bicicleta.jpg"
     },
 
     // =========================================================================
