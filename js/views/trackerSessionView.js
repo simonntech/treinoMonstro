@@ -219,9 +219,9 @@ export class TrackerSessionView {
                                         <!-- Imagem Estática do Exercício -->
                                         <div class="w-full h-56 rounded-xl overflow-hidden border border-gray-800 bg-monstro-black mb-3 flex items-center justify-center">
                                             <img
-                                                src="${ex.imgPath || "public/exercise-placeholder.jpg"}"
+                                                src="${ex.imgPath}"
                                                 alt="${ex.name}"
-                                                class="w-full h-full object-contain"
+                                                class="w-full h-full object-cover"
                                                 loading="lazy"
                                             >
                                         </div>

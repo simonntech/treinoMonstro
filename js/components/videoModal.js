@@ -1,7 +1,6 @@
 /**
  * Componente de Modal para Exibição de Animação do Exercício
  */
-import { ExerciseAnimation } from './exerciseAnimation.js';
 
 export class VideoModal {
     static open(exercise) {

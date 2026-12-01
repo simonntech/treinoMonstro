@@ -4,7 +4,6 @@ import { ChoosePlanView } from './views/choosePlanView.js';
 import { CreateWorkoutView } from './views/createWorkoutView.js';
 import { DashboardView } from './views/dashboardView.js';
 import { TrackerSessionView } from './views/trackerSessionView.js';
-import { PRESET_ROUTINE_ABC } from './data/defaultRoutines.js';
 
 /**
  * App - Controlador Principal da Aplicação Treino Monstro

@@ -1,6 +1,5 @@
 import { StorageService } from '../services/storageService.js';
 import { SettingsModal } from '../components/settingsModal.js';
-import { VideoModal } from '../components/videoModal.js';
 import { exercisesDB } from '../data/exercisesDB.js';
 import { ConfirmModal } from '../components/confirmModal.js';
 

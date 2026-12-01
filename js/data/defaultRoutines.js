@@ -284,14 +284,5 @@ export const ROUTINE_TEMPLATES = [
             { letter: "A", title: "Treino A: Membros Superiores (Upper)" },
             { letter: "B", title: "Treino B: Membros Inferiores e Core (Lower)" }
         ]
-    },
-    {
-        type: "CUSTOM",
-        name: "Treino Personalizado",
-        description: "Monte a sua divisão livremente de acordo com sua rotina.",
-        suggestedDays: [
-            { letter: "A", title: "Treino A" },
-            { letter: "B", title: "Treino B" }
-        ]
     }
 ];
