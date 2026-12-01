@@ -714,7 +714,7 @@ export const exercisesDB = [
         description: "Exercício composto de força máxima para posterior, glúteos e costas.",
         series: 3,
         repetitions: 8,
-        imgPath: ""
+        imgPath: "public/levantamento-terra.jpg"
     },
     {
         id: "burpee",
@@ -724,7 +724,7 @@ export const exercisesDB = [
         description: "Exercício metabólico de alta intensidade para resistência e condicionamento.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/burpee.jpg"
     },
     {
         id: "mountain-climber",
@@ -734,7 +734,7 @@ export const exercisesDB = [
         description: "Ritmo rápido acelerando o metabolismo e ativando ombros e core.",
         series: 3,
         repetitions: 30,
-        imgPath: ""
+        imgPath: "public/mountain-climber.jpg"
     },
     {
         id: "corrida",
@@ -744,7 +744,7 @@ export const exercisesDB = [
         description: "Condicionamento aeróbico, resistência cardiovascular e queima calórica.",
         series: 1,
         repetitions: 20, // minutos
-        imgPath: ""
+        imgPath: "public/corrida.jpg"
     },
     {
         id: "bicicleta",
@@ -754,7 +754,7 @@ export const exercisesDB = [
         description: "Treino cardiovascular de baixo impacto nas articulações.",
         series: 1,
         repetitions: 20, // minutos
-        imgPath: ""
+        imgPath: "public/bicicleta.jpg"
     },
     {
         id: "pular-corda",
@@ -764,7 +764,7 @@ export const exercisesDB = [
         description: "Coordenação motora, agilidade de panturrilhas e capacidade aeróbica.",
         series: 3,
         repetitions: 60, // segundos
-        imgPath: ""
+        imgPath: "public/pular-corda.jpg"
     }
 ];
 
