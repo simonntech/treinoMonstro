@@ -58,7 +58,7 @@ export const exercisesDB = [
         description: "Maior amplitude de movimento e equilíbrio simétrico entre os lados.",
         series: 4,
         repetitions: 10,
-        imgPath: "public/supino-halteres.jpg"
+        imgPath: "public/supino-halter.jpg"
     },
     {
         id: "supino-inclinado-halteres",
@@ -68,7 +68,7 @@ export const exercisesDB = [
         description: "Excelente para desenvolvimento da parte superior do peito com rotação natural.",
         series: 4,
         repetitions: 10,
-        imgPath: "public/supino-inclinado-halteres.jpg"
+        imgPath: "public/supino-inclinado-halter.jpg"
     },
     {
         id: "crucifixo-halteres",
@@ -78,7 +78,7 @@ export const exercisesDB = [
         description: "Excelente para alongamento profundo e isolamento dos feixes peitorais.",
         series: 3,
         repetitions: 12,
-        imgPath: "public/crucifixo-halteres.jpg"
+        imgPath: "public/crucifixo-halter.jpg"
     },
     {
         id: "peck-deck",
@@ -98,7 +98,7 @@ export const exercisesDB = [
         description: "Exercício em polia mantendo tensão constante do início ao fim.",
         series: 3,
         repetitions: 15,
-        imgPath: "public/crossover.jpg"
+        imgPath: "public/cross-over.jpg"
     },
     {
         id: "paralelas-peito",
@@ -118,7 +118,7 @@ export const exercisesDB = [
         description: "Exercício calistênico clássico para peito, tríceps e estabilização de core.",
         series: 3,
         repetitions: 15,
-        imgPath: "public/flexao-de-bracos.jpg"
+        imgPath: "public/flexao-bracos.jpg"
     },
     {
         id: "pullover-halteres",
@@ -128,7 +128,7 @@ export const exercisesDB = [
         description: "Expande a caixa torácica e trabalha serrátil, peitoral e dorsal.",
         series: 3,
         repetitions: 12,
-        imgPath: "public/pullover-halteres.jpg"
+        imgPath: "public/pull-over-halter.jpg"
     },
 
     // =========================================================================

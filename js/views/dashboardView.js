@@ -56,7 +56,7 @@ export class DashboardView {
                     <div>
                         <span class="text-xs uppercase font-bold text-monstro-purple tracking-wider">Treino Monstro</span>
                         <h1 class="text-2xl font-black text-white leading-tight">
-                            E aí, <span class="text-monstro-green">${userName}</span>!
+                            E aí, <span class="text-monstro-green">${userName}</span>!?
                         </h1>
                     </div>
                     <button id="btn-dashboard-settings" class="p-2.5 rounded-xl bg-monstro-gray border border-gray-700 hover:border-monstro-purple text-gray-300 hover:text-white transition-colors" title="Configurações e Dados">
@@ -138,7 +138,7 @@ export class DashboardView {
                                         </div>
                                     </div>
                                     <button class="dash-video-btn p-2 rounded-xl bg-monstro-black text-monstro-purple hover:text-white border border-gray-700 hover:border-monstro-purple transition-colors" data-id="${ex.id}" title="Visualizar exercício">
-                                        ▶
+                                        Confira
                                     </button>
                                 </div>
                             `).join('')}
@@ -146,7 +146,7 @@ export class DashboardView {
 
                         <!-- Botão Iniciar Treino do Dia -->
                         <button id="btn-start-day" class="w-full bg-monstro-green hover:bg-green-400 text-monstro-black font-black py-4 px-4 rounded-xl text-sm uppercase tracking-wider shadow-lg shadow-monstro-green/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
-                            <span>⚡</span> Iniciar Treino ${selectedDay.letter} Agora
+                            Iniciar Treino ${selectedDay.letter}
                         </button>
                     </div>
                 </div>
