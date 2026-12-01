@@ -28,7 +28,7 @@ export const exercisesDB = [
         description: "Exercício clássico construtor de massa e força para o peitoral maior.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/supino-reto.jpg"
     },
     {
         id: "supino-inclinado",
@@ -38,7 +38,7 @@ export const exercisesDB = [
         description: "Foco na porção clavicular (superior) do peitoral maior.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/supino-inclinado.jpg"
     },
     {
         id: "supino-declinado",
@@ -48,7 +48,7 @@ export const exercisesDB = [
         description: "Ênfase na porção inferior e costal do peitoral.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/supino-declinado.jpg"
     },
     {
         id: "supino-halteres",
@@ -58,7 +58,7 @@ export const exercisesDB = [
         description: "Maior amplitude de movimento e equilíbrio simétrico entre os lados.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/supino-halteres.jpg"
     },
     {
         id: "supino-inclinado-halteres",
@@ -68,7 +68,7 @@ export const exercisesDB = [
         description: "Excelente para desenvolvimento da parte superior do peito com rotação natural.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/supino-inclinado-halteres.jpg"
     },
     {
         id: "crucifixo-halteres",
@@ -78,7 +78,7 @@ export const exercisesDB = [
         description: "Excelente para alongamento profundo e isolamento dos feixes peitorais.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/crucifixo-halteres.jpg"
     },
     {
         id: "peck-deck",
@@ -88,7 +88,7 @@ export const exercisesDB = [
         description: "Máquina de isolamento mantendo tensão contínua no pico de contração.",
         series: 4,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/peck-deck.jpg"
     },
     {
         id: "crossover",
@@ -98,7 +98,7 @@ export const exercisesDB = [
         description: "Exercício em polia mantendo tensão constante do início ao fim.",
         series: 3,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/crossover.jpg"
     },
     {
         id: "paralelas-peito",
@@ -108,7 +108,7 @@ export const exercisesDB = [
         description: "Corpo inclinado à frente para recrutar a parte inferior do peito e tríceps.",
         series: 3,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/paralelas-peito.jpg"
     },
     {
         id: "flexao-de-bracos",
@@ -118,7 +118,7 @@ export const exercisesDB = [
         description: "Exercício calistênico clássico para peito, tríceps e estabilização de core.",
         series: 3,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/flexao-de-bracos.jpg"
     },
     {
         id: "pullover-halteres",
@@ -128,7 +128,7 @@ export const exercisesDB = [
         description: "Expande a caixa torácica e trabalha serrátil, peitoral e dorsal.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/pullover-halteres.jpg"
     },
 
     // =========================================================================
@@ -142,7 +142,7 @@ export const exercisesDB = [
         description: "O construtor supremo de largura para a musculatura dorsal.",
         series: 4,
         repetitions: 8,
-        imgPath: ""
+        imgPath: "public/barra-fixa.jpg"
     },
     {
         id: "puxada-frontal",
@@ -152,7 +152,7 @@ export const exercisesDB = [
         description: "Desenvolve a largura das costas (latíssimo do dorso) com controle de carga.",
         series: 4,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/puxada-frontal.jpg"
     },
     {
         id: "puxada-supinada",
@@ -162,7 +162,7 @@ export const exercisesDB = [
         description: "Ênfase na porção inferior do latíssimo e auxílio do bíceps.",
         series: 3,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/puxada-supinada.jpg"
     },
     {
         id: "remada-curvada",
@@ -172,7 +172,7 @@ export const exercisesDB = [
         description: "Espessura para as costas, trapézio médio e estabilidade lombar.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/remada-curvada.jpg"
     },
     {
         id: "remada-baixa",
@@ -182,7 +182,7 @@ export const exercisesDB = [
         description: "Excelente amplitude para preencher a espessura medial das costas.",
         series: 4,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/remada-baixa.jpg"
     },
     {
         id: "remada-serrote",
@@ -192,7 +192,7 @@ export const exercisesDB = [
         description: "Trabalho unilateral pesado para correção de assimetrias e grande dorsal.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/remada-serrote.jpg"
     },
     {
         id: "remada-cavalinho",
@@ -202,7 +202,7 @@ export const exercisesDB = [
         description: "Carga pesada e contração densa nos romboides e eretores da espinha.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/remada-cavalinho.jpg"
     },
     {
         id: "pulldown-corda",
@@ -212,7 +212,7 @@ export const exercisesDB = [
         description: "Isolamento da dorsal sem flexão dos cotovelos.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/pulldown-corda.jpg"
     },
     {
         id: "hiperextensao-lombar",
@@ -222,7 +222,7 @@ export const exercisesDB = [
         description: "Fortalece os eretores da coluna, lombar e glúteos prevenindo lesões.",
         series: 3,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/hiperextensao-lombar.jpg"
     },
 
     // =========================================================================
@@ -236,7 +236,7 @@ export const exercisesDB = [
         description: "Construção de força bruta e deltoides frontais/mediais.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/desenvolvimento-ombro.jpg"
     },
     {
         id: "desenvolvimento-halteres",
@@ -246,7 +246,7 @@ export const exercisesDB = [
         description: "Controle individual de cada deltoide com apoio no banco a 75-80 graus.",
         series: 4,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/desenvolvimento-halteres.jpg"
     },
     {
         id: "elevacao-lateral",
@@ -256,7 +256,7 @@ export const exercisesDB = [
         description: "O principal movimento para alargar os ombros (formato V-shape).",
         series: 4,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/elevacao-lateral.jpg"
     },
     {
         id: "elevacao-lateral-polia",
@@ -266,7 +266,7 @@ export const exercisesDB = [
         description: "Tensão constante desde o início do movimento até o topo.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/elevacao-lateral-polia.jpg"
     },
     {
         id: "elevacao-frontal",
@@ -276,7 +276,7 @@ export const exercisesDB = [
         description: "Isola a porção anterior do deltoide.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/elevacao-frontal.jpg"
     },
     {
         id: "crucifixo-inverso",
@@ -286,7 +286,7 @@ export const exercisesDB = [
         description: "Postura e espessura do deltoide posterior.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/crucifixo-inverso.jpg"
     },
     {
         id: "face-pull",
@@ -296,7 +296,7 @@ export const exercisesDB = [
         description: "Deltoide posterior, manguito rotador e saúde articular do ombro.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/face-pull.jpg"
     },
     {
         id: "remada-alta",
@@ -306,7 +306,7 @@ export const exercisesDB = [
         description: "Ativação potente do trapézio superior e deltoides laterais.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/remada-alta.jpg"
     },
     {
         id: "encolhimento-trapezio",
@@ -316,7 +316,7 @@ export const exercisesDB = [
         description: "Hipertrofia e densidade máxima para o trapézio superior.",
         series: 4,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/encolhimento-trapezio.jpg"
     },
 
     // =========================================================================
@@ -330,7 +330,7 @@ export const exercisesDB = [
         description: "Exercício clássico e essencial para pico e espessura do bíceps.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/rosca-direta.jpg"
     },
     {
         id: "rosca-martelo",
@@ -340,7 +340,7 @@ export const exercisesDB = [
         description: "Desenvolve o braquial, pico do bíceps e musculatura do antebraço.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/rosca-martelo.jpg"
     },
     {
         id: "rosca-scott",
@@ -350,7 +350,7 @@ export const exercisesDB = [
         description: "Isolamento total sem roubo de tronco, focando na porção distal do bíceps.",
         series: 3,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/rosca-scott.jpg"
     },
     {
         id: "rosca-alternada",
@@ -360,7 +360,7 @@ export const exercisesDB = [
         description: "Permite supinação completa no topo para ativação máxima da cabeça curta.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/rosca-alternada.jpg"
     },
     {
         id: "rosca-inclinada",
@@ -370,7 +370,7 @@ export const exercisesDB = [
         description: "Alongamento brutal da cabeça longa do bíceps.",
         series: 3,
         repetitions: 10,
-        imgPath: ""
+        imgPath: "public/rosca-inclinada.jpg"
     },
     {
         id: "rosca-concentrada",
@@ -380,7 +380,7 @@ export const exercisesDB = [
         description: "Foco no pico de contração máxima e formato do bíceps.",
         series: 3,
         repetitions: 12,
-        imgPath: ""
+        imgPath: "public/rosca-concentrada.jpg"
     },
     {
         id: "rosca-inversa",
@@ -390,7 +390,7 @@ export const exercisesDB = [
         description: "Fortalece braquiorradial, extensores de punho e pegada de aço.",
         series: 3,
         repetitions: 15,
-        imgPath: ""
+        imgPath: "public/rosca-inversa.jpg"
     },
 
     // =========================================================================
