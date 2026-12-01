@@ -54,7 +54,6 @@ export class DashboardView {
                 <!-- Header Superior -->
                 <header class="flex items-center justify-between mb-5">
                     <div>
-                        <span class="text-xs uppercase font-bold text-monstro-purple tracking-wider">Treino Monstro</span>
                         <h1 class="text-2xl font-black text-white leading-tight">
                             E aí, <span class="text-monstro-green">${userName}</span>!?
                         </h1>
