@@ -60,9 +60,88 @@
       <!-- Container Dinâmico Principal do Aplicativo -->
       <main id="app" class="flex-1 w-full my-auto"></main>
 
+      <!-- Apoio ao desenvolvedor -->
+      <section class="mt-8 mb-4">
+        <div
+          class="bg-gray-800/70 border border-gray-700 rounded-2xl p-4 text-center"
+        >
+          <div class="flex items-center justify-center gap-2 mb-2">
+            <span class="text-red-400">♥</span>
+            <h2 class="text-sm font-semibold text-white">
+              Gostou do Treino Monstro? - Apoie o projeto!
+            </h2>
+          </div>
+
+          <p class="text-xs text-gray-400 leading-relaxed mb-4">
+            Aplicação gratuita, sem anúncios e sem rastreadores. Toda contribuição é voluntária e ajuda a financiar melhorias e novos recursos. Aplicativo para Android e iOS em desenvolvimento.
+          </p>
+
+          <button
+            id="btn-apoio-pix"
+            class="w-full bg-green-500/10 border border-green-500/30 text-green-400 font-medium text-sm rounded-xl py-3 px-4 hover:bg-green-500/20 active:scale-[0.98] transition"
+          >
+            ♥ Apoiar via Pix
+          </button>
+        </div>
+      </section>
+
+      <!-- Modal Pix -->
+      <div
+        id="modal-pix"
+        class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+      >
+        <div
+          class="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl"
+        >
+          <h2 class="text-lg font-bold mb-2">Apoie o Treino Monstro</h2>
+
+          <p class="text-sm text-gray-400 mb-4">
+            Toda contribuição é voluntária e ajuda a financiar melhorias e novos
+            recursos.
+          </p>
+
+          <img
+            src="public/pix-qr.jpg"
+            alt="QR Code Pix para apoiar o Treino Monstro"
+            class="w-56 h-56 mx-auto rounded-xl bg-white p-2"
+          />
+
+          <p class="text-xs text-gray-400 mt-4 mb-2">Chave Pix</p>
+
+          <div class="bg-gray-900 rounded-lg p-3 text-sm break-all mb-3">
+            7492f91b-23e6-4c4a-b949-a94b39251bcd
+          </div>
+
+          <button
+            id="btn-copiar-pix"
+            class="w-full bg-green-500 text-gray-900 font-semibold rounded-xl py-3 mb-2"
+          >
+            Copiar chave Pix
+          </button>
+
+          <button
+            id="btn-fechar-pix"
+            class="w-full bg-gray-700 text-gray-300 rounded-xl py-3"
+          >
+            Fechar
+          </button>
+
+          <p class="text-[10px] text-gray-500 mt-4">
+            Obrigado por apoiar o projeto!
+          </p>
+        </div>
+      </div>
+
       <!-- Rodapé Discreto -->
       <footer class="pt-4 pb-2 text-center text-[11px] text-gray-500">
-        Treino Monstro &bull; Desenvolvido por <a href="https://simonntech.github.io/portfolio/" target="_blank" class="text-white"> SimonnTech</a>
+        Treino Monstro &bull; Desenvolvido por
+        <a
+          href="https://simonntech.github.io/portfolio/"
+          target="_blank"
+          class="text-white"
+        >
+          SimonnTech</a
+        >
       </footer>
     </div>
 

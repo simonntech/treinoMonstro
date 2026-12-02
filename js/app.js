@@ -4,6 +4,7 @@ import { ChoosePlanView } from './views/choosePlanView.js';
 import { CreateWorkoutView } from './views/createWorkoutView.js';
 import { DashboardView } from './views/dashboardView.js';
 import { TrackerSessionView } from './views/trackerSessionView.js';
+import { initDonation } from "./components/donation.js";
 
 /**
  * App - Controlador Principal da Aplicação Treino Monstro
@@ -173,5 +174,6 @@ class App {
 document.addEventListener('DOMContentLoaded', () => {
     const app = new App();
     app.init();
+    initDonation(); // Inicializa a funcionalidade de doação via Pix
     window.monstroApp = app; // Para debug ou acesso global se necessário
 });
