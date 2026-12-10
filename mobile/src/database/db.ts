@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
 import { Client, RegisterClientInput } from '../types/client';
+import { WorkoutPlan } from '../data/routines';
 
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 
@@ -35,6 +36,33 @@ export async function initDatabase(): Promise<void> {
       altura_cm REAL,
       objetivo TEXT NOT NULL DEFAULT 'Hipertrofia',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS workout_plans (
+      client_id INTEGER PRIMARY KEY,
+      plan_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      badge TEXT NOT NULL,
+      description TEXT NOT NULL,
+      days_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS workout_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      client_id INTEGER NOT NULL,
+      plan_name TEXT NOT NULL,
+      day_letter TEXT NOT NULL,
+      day_title TEXT NOT NULL,
+      duration_seconds INTEGER NOT NULL,
+      total_sets_completed INTEGER NOT NULL,
+      completed_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS exercise_weights (
+      client_id INTEGER NOT NULL,
+      exercise_id TEXT NOT NULL,
+      weight_kg REAL NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (client_id, exercise_id)
     );
   `);
 }
@@ -169,4 +197,129 @@ export async function listAllClients(): Promise<Client[]> {
     'SELECT * FROM clientes ORDER BY created_at DESC'
   );
   return rows.map(mapRowToClient);
+}
+
+export interface WorkoutHistoryItem {
+  id: number;
+  clientId: number;
+  planName: string;
+  dayLetter: string;
+  dayTitle: string;
+  durationSeconds: number;
+  totalSetsCompleted: number;
+  completedAt: string;
+}
+
+export async function saveWorkoutPlan(clientId: number, plan: WorkoutPlan): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO workout_plans (client_id, plan_id, name, type, badge, description, days_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(client_id) DO UPDATE SET
+       plan_id = excluded.plan_id,
+       name = excluded.name,
+       type = excluded.type,
+       badge = excluded.badge,
+       description = excluded.description,
+       days_json = excluded.days_json,
+       updated_at = datetime('now')`,
+    [
+      clientId,
+      plan.id,
+      plan.name,
+      plan.type,
+      plan.badge,
+      plan.description,
+      JSON.stringify(plan.days),
+    ]
+  );
+}
+
+export async function getWorkoutPlan(clientId: number): Promise<WorkoutPlan | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<Record<string, unknown>>(
+    'SELECT * FROM workout_plans WHERE client_id = ?',
+    [clientId]
+  );
+  if (!row) return null;
+  return {
+    id: String(row.plan_id),
+    name: String(row.name),
+    type: String(row.type),
+    badge: String(row.badge),
+    description: String(row.description),
+    days: JSON.parse(String(row.days_json)),
+  };
+}
+
+export async function saveWorkoutHistory(
+  clientId: number,
+  entry: Omit<WorkoutHistoryItem, 'id' | 'clientId' | 'completedAt'>
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO workout_history (
+      client_id, plan_name, day_letter, day_title, duration_seconds, total_sets_completed
+    ) VALUES (?, ?, ?, ?, ?, ?)`,
+    [
+      clientId,
+      entry.planName,
+      entry.dayLetter,
+      entry.dayTitle,
+      entry.durationSeconds,
+      entry.totalSetsCompleted,
+    ]
+  );
+}
+
+export async function getWorkoutHistory(clientId: number): Promise<WorkoutHistoryItem[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    'SELECT * FROM workout_history WHERE client_id = ? ORDER BY completed_at DESC LIMIT 20',
+    [clientId]
+  );
+  return rows.map((row) => ({
+    id: Number(row.id),
+    clientId: Number(row.client_id),
+    planName: String(row.plan_name),
+    dayLetter: String(row.day_letter),
+    dayTitle: String(row.day_title),
+    durationSeconds: Number(row.duration_seconds),
+    totalSetsCompleted: Number(row.total_sets_completed),
+    completedAt: String(row.completed_at),
+  }));
+}
+
+export async function getExerciseWeights(
+  clientId: number
+): Promise<Record<string, number>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ exercise_id: string; weight_kg: number }>(
+    'SELECT exercise_id, weight_kg FROM exercise_weights WHERE client_id = ?',
+    [clientId]
+  );
+  const map: Record<string, number> = {};
+  for (const row of rows) {
+    map[row.exercise_id] = Number(row.weight_kg);
+  }
+  return map;
+}
+
+export async function saveExerciseWeights(
+  clientId: number,
+  weights: Record<string, number>
+): Promise<void> {
+  const db = await getDb();
+  for (const [exerciseId, weightKg] of Object.entries(weights)) {
+    if (Number.isFinite(weightKg) && weightKg >= 0) {
+      await db.runAsync(
+        `INSERT INTO exercise_weights (client_id, exercise_id, weight_kg, updated_at)
+         VALUES (?, ?, ?, datetime('now'))
+         ON CONFLICT(client_id, exercise_id) DO UPDATE SET
+           weight_kg = excluded.weight_kg,
+           updated_at = datetime('now')`,
+        [clientId, exerciseId, weightKg]
+      );
+    }
+  }
 }

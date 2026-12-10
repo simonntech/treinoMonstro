@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { LOGO_IMAGE } from '../data/exerciseImages';
 
 interface LoginScreenProps {
   onNavigateToRegister: () => void;
@@ -63,9 +65,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <View style={styles.logoBadge}>
-            <Ionicons name="barbell" size={36} color="#0F172A" />
-          </View>
+          <Image
+            source={LOGO_IMAGE}
+            style={{ width: 104, height: 104, marginBottom: 12 }}
+            resizeMode="contain"
+          />
           <Text style={styles.title}>TreinoMonstro</Text>
           <Text style={styles.subtitle}>Acesse sua conta para continuar</Text>
         </View>

@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,14 +10,105 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import {
+  getExerciseWeights,
+  getWorkoutHistory,
+  getWorkoutPlan,
+  saveExerciseWeights,
+  saveWorkoutHistory,
+  saveWorkoutPlan,
+  WorkoutHistoryItem,
+} from '../database/db';
+import { PRESET_ROUTINES, WorkoutPlan } from '../data/routines';
+import { getExerciseById, MUSCLE_GROUPS } from '../data/exercises';
+import { getExerciseImage, LOGO_IMAGE } from '../data/exerciseImages';
+import { ChoosePlanScreen } from './ChoosePlanScreen';
+import { TrackerScreen } from './TrackerScreen';
+import { COLORS } from '../theme/colors';
 
 export const HomeScreen: React.FC = () => {
   const { client, logout } = useAuth();
+  const [plan, setPlan] = useState<WorkoutPlan | null>(null);
+  const [history, setHistory] = useState<WorkoutHistoryItem[]>([]);
+  const [exerciseWeights, setExerciseWeights] = useState<Record<string, number>>({});
+  const [selectedDayIdx, setSelectedDayIdx] = useState(0);
+  const [restSeconds, setRestSeconds] = useState(60);
+  const [viewMode, setViewMode] = useState<'dashboard' | 'choosePlan' | 'tracker'>('dashboard');
+  const [profileVisible, setProfileVisible] = useState(false);
+
+  const loadData = useCallback(async () => {
+    if (!client) return;
+    let savedPlan = await getWorkoutPlan(client.id);
+    if (!savedPlan) {
+      savedPlan = PRESET_ROUTINES[0];
+      await saveWorkoutPlan(client.id, savedPlan);
+    }
+    const savedHistory = await getWorkoutHistory(client.id);
+    const savedWeights = await getExerciseWeights(client.id);
+    setPlan(savedPlan);
+    setHistory(savedHistory);
+    setExerciseWeights(savedWeights);
+  }, [client]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   if (!client) {
     return null;
   }
 
+  const handleSelectPlan = async (newPlan: WorkoutPlan) => {
+    await saveWorkoutPlan(client.id, newPlan);
+    setPlan(newPlan);
+    setSelectedDayIdx(0);
+    setViewMode('dashboard');
+  };
+
+  const handleFinishWorkout = async (
+    durationSeconds: number,
+    totalSetsCompleted: number,
+    weights: Record<string, number>
+  ) => {
+    if (!plan) return;
+    const activeDay = plan.days[selectedDayIdx] || plan.days[0];
+    await saveWorkoutHistory(client.id, {
+      planName: plan.name,
+      dayLetter: activeDay.letter,
+      dayTitle: activeDay.title,
+      durationSeconds,
+      totalSetsCompleted,
+    });
+    await saveExerciseWeights(client.id, weights);
+    await loadData();
+    setSelectedDayIdx((prev) => (prev + 1) % plan.days.length);
+    setViewMode('dashboard');
+  };
+
+  if (viewMode === 'choosePlan') {
+    return (
+      <ChoosePlanScreen
+        onSelectPlan={handleSelectPlan}
+        onCancel={() => setViewMode('dashboard')}
+      />
+    );
+  }
+
+  if (viewMode === 'tracker' && plan) {
+    const activeDay = plan.days[selectedDayIdx] || plan.days[0];
+    return (
+      <TrackerScreen
+        planName={plan.name}
+        day={activeDay}
+        initialWeights={exerciseWeights}
+        defaultRestSeconds={restSeconds}
+        onFinish={handleFinishWorkout}
+        onCancel={() => setViewMode('dashboard')}
+      />
+    );
+  }
+
+  const currentDay = plan?.days[selectedDayIdx] || plan?.days[0];
   const imc =
     client.pesoKg && client.alturaCm
       ? (client.pesoKg / Math.pow(client.alturaCm / 100, 2)).toFixed(1)
@@ -23,46 +116,204 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {/* Logo Topo (igual ao index.html da versão web) */}
+      <View style={styles.logoHeader}>
+        <Image source={LOGO_IMAGE} style={styles.logoImage} resizeMode="contain" />
+      </View>
+
+      {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.greeting}>Olá, {client.nomeCompleto.split(' ')[0]}!</Text>
-          <Text style={styles.username}>@{client.usuario}</Text>
+          <Text style={styles.greeting}>
+            E aí, <Text style={styles.greetingHighlight}>{client.nomeCompleto.split(' ')[0]}</Text>!?
+          </Text>
+          <Text style={styles.username}>@{client.usuario} • {client.objetivo}</Text>
         </View>
-        <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-          <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-          <Text style={styles.logoutText}>Sair</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.goalBanner}>
-        <Ionicons name="trophy-outline" size={24} color="#0F172A" />
-        <View style={styles.goalTextWrapper}>
-          <Text style={styles.goalLabel}>Objetivo atual</Text>
-          <Text style={styles.goalValue}>{client.objetivo}</Text>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => setProfileVisible(true)}
+          >
+            <Ionicons name="person-outline" size={20} color={COLORS.textPrimary} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.iconButton} onPress={logout}>
+            <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
+          </TouchableOpacity>
         </View>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Dados do Cliente (SQLite Local)</Text>
+      {/* Active Plan Card */}
+      {plan && currentDay ? (
+        <View style={styles.planCard}>
+          <View style={styles.planTopRow}>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{plan.badge}</Text>
+            </View>
+            <TouchableOpacity onPress={() => setViewMode('choosePlan')}>
+              <Text style={styles.changePlanText}>Trocar Plano</Text>
+            </TouchableOpacity>
+          </View>
 
-        <InfoRow icon="person-outline" label="Nome completo" value={client.nomeCompleto} />
-        <InfoRow icon="at-outline" label="Usuário" value={client.usuario} />
-        <InfoRow icon="mail-outline" label="E-mail" value={client.email} />
-        <InfoRow icon="male-female-outline" label="Sexo" value={client.sexo} />
-        {client.telefone ? (
-          <InfoRow icon="call-outline" label="Telefone" value={client.telefone} />
-        ) : null}
-        {client.dataNascimento ? (
-          <InfoRow icon="calendar-outline" label="Nascimento" value={client.dataNascimento} />
-        ) : null}
-        {client.pesoKg ? (
-          <InfoRow icon="fitness-outline" label="Peso" value={`${client.pesoKg} kg`} />
-        ) : null}
-        {client.alturaCm ? (
-          <InfoRow icon="resize-outline" label="Altura" value={`${client.alturaCm} cm`} />
-        ) : null}
-        {imc ? <InfoRow icon="analytics-outline" label="IMC estimado" value={imc} /> : null}
+          <Text style={styles.planTitle}>{plan.name}</Text>
+
+          {/* Day Tabs */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.dayTabs}
+          >
+            {plan.days.map((d, idx) => {
+              const active = idx === selectedDayIdx;
+              return (
+                <TouchableOpacity
+                  key={d.letter}
+                  style={[styles.dayTab, active && styles.dayTabActive]}
+                  onPress={() => setSelectedDayIdx(idx)}
+                >
+                  <Text
+                    style={[styles.dayTabText, active && styles.dayTabTextActive]}
+                  >
+                    Treino {d.letter}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          <Text style={styles.dayTitle}>{currentDay.title}</Text>
+          <Text style={styles.daySubtitle}>{currentDay.subtitle}</Text>
+
+          {/* Exercises List */}
+          <View style={styles.exerciseList}>
+            {currentDay.exerciseIds.map((id, index) => {
+              const ex = getExerciseById(id);
+              const group = MUSCLE_GROUPS[ex.muscleGroup];
+              const img = getExerciseImage(id);
+              const lastWeight = exerciseWeights[id];
+              return (
+                <View key={`${id}-${index}`} style={styles.exerciseRow}>
+                  {img ? (
+                    <Image source={img} style={styles.exThumb} />
+                  ) : (
+                    <View style={styles.exIndex}>
+                      <Text style={styles.exIndexText}>{index + 1}</Text>
+                    </View>
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.exName}>{ex.name}</Text>
+                    <Text style={styles.exMeta}>
+                      {group ? group.name : ex.muscleGroup}
+                      {lastWeight !== undefined ? ` • Última: ${lastWeight} kg` : ''}
+                    </Text>
+                  </View>
+                  <Text style={styles.exSets}>
+                    {ex.series}×{ex.repetitions}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          <TouchableOpacity
+            style={styles.startButton}
+            onPress={() => setViewMode('tracker')}
+          >
+            <Ionicons name="play" size={18} color={COLORS.monstroBlack} />
+            <Text style={styles.startButtonText}>
+              Iniciar Treino {currentDay.letter}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {/* Workout History */}
+      <View style={styles.historySection}>
+        <Text style={styles.sectionTitle}>Histórico Recente</Text>
+        {history.length === 0 ? (
+          <View style={styles.emptyHistory}>
+            <Ionicons name="barbell-outline" size={28} color={COLORS.textMuted} />
+            <Text style={styles.emptyHistoryText}>
+              Nenhum treino finalizado ainda. Bora treinar!
+            </Text>
+          </View>
+        ) : (
+          history.map((item) => {
+            const mins = Math.max(1, Math.round(item.durationSeconds / 60));
+            return (
+              <View key={item.id} style={styles.historyCard}>
+                <View style={styles.historyBadge}>
+                  <Text style={styles.historyBadgeText}>{item.dayLetter}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.historyTitle}>{item.dayTitle}</Text>
+                  <Text style={styles.historyMeta}>
+                    {mins} min • {item.totalSetsCompleted} séries concluídas
+                  </Text>
+                </View>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={COLORS.monstroGreen}
+                />
+              </View>
+            );
+          })
+        )}
       </View>
+
+      {/* Profile Modal */}
+      <Modal
+        visible={profileVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setProfileVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Perfil do Monstro</Text>
+              <TouchableOpacity onPress={() => setProfileVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <InfoRow icon="person-outline" label="Nome" value={client.nomeCompleto} />
+            <InfoRow icon="mail-outline" label="E-mail" value={client.email} />
+            <InfoRow icon="trophy-outline" label="Objetivo" value={client.objetivo} />
+            {client.pesoKg ? (
+              <InfoRow icon="fitness-outline" label="Peso" value={`${client.pesoKg} kg`} />
+            ) : null}
+            {client.alturaCm ? (
+              <InfoRow icon="resize-outline" label="Altura" value={`${client.alturaCm} cm`} />
+            ) : null}
+            {imc ? <InfoRow icon="analytics-outline" label="IMC" value={imc} /> : null}
+
+            <View style={styles.restConfigSection}>
+              <Text style={styles.restConfigLabel}>Tempo de Descanso Padrão</Text>
+              <View style={styles.restOptionsRow}>
+                {[30, 45, 60, 90, 120].map((sec) => {
+                  const active = restSeconds === sec;
+                  return (
+                    <TouchableOpacity
+                      key={sec}
+                      style={[styles.restOptionBtn, active && styles.restOptionBtnActive]}
+                      onPress={() => setRestSeconds(sec)}
+                    >
+                      <Text
+                        style={[
+                          styles.restOptionText,
+                          active && styles.restOptionTextActive,
+                        ]}
+                      >
+                        {sec}s
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -76,7 +327,7 @@ interface InfoRowProps {
 const InfoRow: React.FC<InfoRowProps> = ({ icon, label, value }) => (
   <View style={styles.infoRow}>
     <View style={styles.infoLeft}>
-      <Ionicons name={icon} size={18} color="#22C55E" />
+      <Ionicons name={icon} size={18} color={COLORS.monstroGreen} />
       <Text style={styles.infoLabel}>{label}</Text>
     </View>
     <Text style={styles.infoValue}>{value}</Text>
@@ -86,80 +337,265 @@ const InfoRow: React.FC<InfoRowProps> = ({ icon, label, value }) => (
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: COLORS.monstroBlack,
   },
   content: {
     padding: 20,
-    paddingTop: 56,
+    paddingTop: 44,
     paddingBottom: 40,
+  },
+  logoHeader: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  logoImage: {
+    width: 96,
+    height: 96,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
   },
   greeting: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: COLORS.textPrimary,
+  },
+  greetingHighlight: {
+    color: COLORS.monstroGreen,
   },
   username: {
-    fontSize: 14,
-    color: '#94A3B8',
+    fontSize: 13,
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
-  logoutButton: {
+  headerActions: {
     flexDirection: 'row',
+    gap: 8,
+  },
+  iconButton: {
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: COLORS.monstroGray,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  planCard: {
+    backgroundColor: COLORS.monstroGray,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+    marginBottom: 24,
+  },
+  planTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#1E293B',
+    marginBottom: 8,
+  },
+  badge: {
+    backgroundColor: 'rgba(147, 51, 234, 0.2)',
+    borderWidth: 1,
+    borderColor: COLORS.monstroPurple,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  badgeText: {
+    color: '#D8B4FE',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  changePlanText: {
+    color: COLORS.monstroGreen,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  planTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    marginBottom: 14,
+  },
+  dayTabs: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  dayTab: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
+    backgroundColor: COLORS.monstroBlack,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: COLORS.monstroGrayLight,
   },
-  logoutText: {
-    color: '#EF4444',
+  dayTabActive: {
+    backgroundColor: COLORS.monstroPurple,
+    borderColor: COLORS.monstroPurple,
+  },
+  dayTabText: {
+    fontSize: 13,
     fontWeight: '700',
-    fontSize: 14,
+    color: COLORS.textSecondary,
   },
-  goalBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#22C55E',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 20,
-    gap: 12,
+  dayTabTextActive: {
+    color: COLORS.white,
   },
-  goalTextWrapper: {
-    flex: 1,
-  },
-  goalLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#064E3B',
-    textTransform: 'uppercase',
-  },
-  goalValue: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  card: {
-    backgroundColor: '#1E293B',
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  cardTitle: {
+  dayTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: COLORS.textPrimary,
+  },
+  daySubtitle: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
     marginBottom: 14,
+  },
+  exerciseList: {
+    gap: 8,
+    marginBottom: 16,
+  },
+  exerciseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.monstroBlack,
+    padding: 12,
+    borderRadius: 12,
+    gap: 10,
+  },
+  exIndex: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.monstroGray,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exThumb: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.monstroGray,
+  },
+  exIndexText: {
+    color: COLORS.monstroGreen,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  exName: {
+    color: COLORS.textPrimary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  exMeta: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  exSets: {
+    color: COLORS.monstroGreen,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  startButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: COLORS.monstroGreen,
+    borderRadius: 14,
+    paddingVertical: 14,
+  },
+  startButtonText: {
+    color: COLORS.monstroBlack,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  historySection: {
+    gap: 10,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    marginBottom: 4,
+  },
+  emptyHistory: {
+    backgroundColor: COLORS.monstroGray,
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  emptyHistoryText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  historyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.monstroGray,
+    borderRadius: 14,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  historyBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: 'rgba(147, 51, 234, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyBadgeText: {
+    color: '#D8B4FE',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  historyTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  historyMeta: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    backgroundColor: COLORS.monstroGray,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    paddingBottom: 40,
+    borderTopWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
   },
   infoRow: {
     flexDirection: 'row',
@@ -167,22 +603,54 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
+    borderBottomColor: COLORS.monstroBlack,
   },
   infoLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   infoLabel: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: COLORS.textSecondary,
   },
   infoValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#F8FAFC',
-    maxWidth: '55%',
-    textAlign: 'right',
+    color: COLORS.textPrimary,
+  },
+  restConfigSection: {
+    marginTop: 18,
+  },
+  restConfigLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    marginBottom: 10,
+  },
+  restOptionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  restOptionBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.monstroBlack,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+    alignItems: 'center',
+  },
+  restOptionBtnActive: {
+    backgroundColor: COLORS.monstroGreen,
+    borderColor: COLORS.monstroGreen,
+  },
+  restOptionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  restOptionTextActive: {
+    color: COLORS.monstroBlack,
   },
 });
