@@ -64,12 +64,19 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const toggleSet = (exerciseId: string, setIndex: number) => {
+  const toggleSet = (exerciseId: string, setIndex: number, totalSeries: number) => {
     const key = `${exerciseId}_${setIndex}`;
     const nextValue = !completedSets[key];
-    setCompletedSets((prev) => ({ ...prev, [key]: nextValue }));
+    const updatedSets = { ...completedSets, [key]: nextValue };
+    setCompletedSets(updatedSets);
     if (nextValue) {
       setRestSeconds(defaultRestSeconds);
+      const allDone = Array.from({ length: totalSeries }).every(
+        (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
+      );
+      if (allDone && activeExerciseIndex < day.exerciseIds.length - 1) {
+        setActiveExerciseIndex((prev) => prev + 1);
+      }
     }
   };
 
@@ -117,32 +124,6 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
         </View>
       </View>
 
-      {restSeconds > 0 ? (
-        <View style={styles.restBanner}>
-          <View style={styles.restBannerRow}>
-            <Text style={styles.restBannerText}>
-              ⏱️ Descansando: {restSeconds}s
-            </Text>
-            <TouchableOpacity onPress={() => setRestSeconds(0)}>
-              <Text style={styles.skipRestText}>Pular</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.restBarBg}>
-            <View
-              style={[
-                styles.restBarFill,
-                {
-                  width: `${Math.min(
-                    100,
-                    (restSeconds / Math.max(1, defaultRestSeconds)) * 100
-                  )}%`,
-                },
-              ]}
-            />
-          </View>
-        </View>
-      ) : null}
-
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.planLabel}>{planName}</Text>
         <Text style={styles.dayTitle}>{day.title}</Text>
@@ -152,14 +133,50 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           const ex = getExerciseById(activeId);
           const group = MUSCLE_GROUPS[ex.muscleGroup];
           const img = getExerciseImage(ex.id);
+          const restProgress =
+            restSeconds > 0
+              ? ((defaultRestSeconds - restSeconds) /
+                  Math.max(1, defaultRestSeconds)) *
+                100
+              : 0;
           return (
-            <View style={styles.exerciseCard}>
+            <View
+              style={[
+                styles.exerciseCard,
+                restSeconds > 0 && { borderColor: COLORS.monstroGreen },
+              ]}
+            >
+              {restSeconds > 0 ? (
+                <View style={styles.cardProgressTrack}>
+                  <View
+                    style={[
+                      styles.cardProgressFill,
+                      { width: `${Math.min(100, Math.max(0, restProgress))}%` },
+                    ]}
+                  />
+                </View>
+              ) : null}
               {img ? (
-                <Image
-                  source={img}
-                  style={styles.exLargeImage}
-                  resizeMode="cover"
-                />
+                <View style={styles.imageWrapper}>
+                  <Image
+                    source={img}
+                    style={styles.exLargeImage}
+                    resizeMode="cover"
+                  />
+                  {restSeconds > 0 ? (
+                    <View style={styles.restOverlayBadge}>
+                      <Text style={styles.restOverlayText}>
+                        ⏱️ {restSeconds}s
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.restSkipPill}
+                        onPress={() => setRestSeconds(0)}
+                      >
+                        <Text style={styles.restSkipPillText}>Pular</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
+                </View>
               ) : null}
               <View style={styles.exHeader}>
                 <View style={{ flex: 1 }}>
@@ -192,7 +209,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     <TouchableOpacity
                       key={key}
                       style={[styles.setBtn, done && styles.setBtnDone]}
-                      onPress={() => toggleSet(ex.id, idx)}
+                      onPress={() => toggleSet(ex.id, idx, ex.series)}
                     >
                       <Ionicons
                         name={done ? 'checkmark' : 'barbell-outline'}
@@ -222,8 +239,12 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
               const doneCount = Array.from({ length: ex.series }).filter(
                 (_, sIdx) => completedSets[`${ex.id}_${sIdx}`]
               ).length;
+              const isCompleted = doneCount === ex.series;
               return (
-                <View key={`${exId}-${idx}`} style={styles.compactRow}>
+                <View
+                  key={`${exId}-${idx}`}
+                  style={[styles.compactRow, isCompleted && styles.compactRowDone]}
+                >
                   <View style={{ flex: 1 }}>
                     <Text style={styles.compactName}>{ex.name}</Text>
                     <Text style={styles.compactMeta}>
@@ -323,8 +344,25 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.monstroGray,
     borderRadius: 16,
     padding: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.monstroGrayLight,
+    overflow: 'hidden',
+  },
+  cardProgressTrack: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 4,
+    backgroundColor: COLORS.monstroBlack,
+  },
+  cardProgressFill: {
+    height: '100%',
+    backgroundColor: COLORS.monstroGreen,
+  },
+  imageWrapper: {
+    position: 'relative',
+    marginBottom: 12,
   },
   exHeader: {
     flexDirection: 'row',
@@ -334,43 +372,39 @@ const styles = StyleSheet.create({
   },
   exLargeImage: {
     width: '100%',
-    height: 200,
+    height: 260,
     borderRadius: 12,
-    marginBottom: 12,
     backgroundColor: COLORS.monstroBlack,
   },
-  restBanner: {
-    backgroundColor: COLORS.monstroGray,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.monstroGreen,
-  },
-  restBannerRow: {
+  restOverlayBadge: {
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    gap: 8,
+    backgroundColor: 'rgba(17, 24, 39, 0.88)',
+    borderWidth: 1,
+    borderColor: COLORS.monstroGreen,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  restBannerText: {
+  restOverlayText: {
     color: COLORS.monstroGreen,
     fontSize: 13,
     fontWeight: '800',
   },
-  skipRestText: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  restBarBg: {
-    height: 6,
+  restSkipPill: {
+    backgroundColor: COLORS.monstroGray,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: COLORS.monstroBlack,
-    overflow: 'hidden',
   },
-  restBarFill: {
-    height: '100%',
-    backgroundColor: COLORS.monstroGreen,
+  restSkipPillText: {
+    color: COLORS.textPrimary,
+    fontSize: 11,
+    fontWeight: '700',
   },
   weightBox: {
     alignItems: 'center',
@@ -475,6 +509,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderWidth: 1,
     borderColor: COLORS.monstroGrayLight,
+  },
+  compactRowDone: {
+    borderColor: COLORS.monstroGreen,
   },
   compactName: {
     fontSize: 14,

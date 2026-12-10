@@ -70,7 +70,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
             style={{ width: 104, height: 104, marginBottom: 12 }}
             resizeMode="contain"
           />
-          <Text style={styles.title}>TreinoMonstro</Text>
           <Text style={styles.subtitle}>Acesse sua conta para continuar</Text>
         </View>
 

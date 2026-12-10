@@ -35,6 +35,7 @@ export const HomeScreen: React.FC = () => {
   const [restSeconds, setRestSeconds] = useState(60);
   const [viewMode, setViewMode] = useState<'dashboard' | 'choosePlan' | 'tracker'>('dashboard');
   const [profileVisible, setProfileVisible] = useState(false);
+  const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!client) return;
@@ -209,6 +210,16 @@ export const HomeScreen: React.FC = () => {
                   <Text style={styles.exSets}>
                     {ex.series}×{ex.repetitions}
                   </Text>
+                  <TouchableOpacity
+                    style={styles.previewBtn}
+                    onPress={() => setPreviewExerciseId(id)}
+                  >
+                    <Ionicons
+                      name="eye-outline"
+                      size={18}
+                      color={COLORS.textSecondary}
+                    />
+                  </TouchableOpacity>
                 </View>
               );
             })}
@@ -312,6 +323,47 @@ export const HomeScreen: React.FC = () => {
               </View>
             </View>
           </View>
+        </View>
+      </Modal>
+
+      {/* Exercise Preview Modal */}
+      <Modal
+        visible={previewExerciseId !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewExerciseId(null)}
+      >
+        <View style={styles.previewOverlay}>
+          {previewExerciseId ? (() => {
+            const ex = getExerciseById(previewExerciseId);
+            const group = MUSCLE_GROUPS[ex.muscleGroup];
+            const img = getExerciseImage(ex.id);
+            const lastWeight = exerciseWeights[ex.id];
+            return (
+              <View style={styles.previewCard}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>{ex.name}</Text>
+                  <TouchableOpacity onPress={() => setPreviewExerciseId(null)}>
+                    <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+                  </TouchableOpacity>
+                </View>
+                {img ? (
+                  <Image
+                    source={img}
+                    style={styles.previewImage}
+                    resizeMode="cover"
+                  />
+                ) : null}
+                <Text style={styles.previewMeta}>
+                  {group ? group.name : ex.muscleGroup} • {ex.series} séries × {ex.repetitions} reps
+                  {lastWeight !== undefined ? ` • Última: ${lastWeight} kg` : ''}
+                </Text>
+                {ex.description ? (
+                  <Text style={styles.previewDesc}>{ex.description}</Text>
+                ) : null}
+              </View>
+            );
+          })() : null}
         </View>
       </Modal>
     </ScrollView>
@@ -652,5 +704,41 @@ const styles = StyleSheet.create({
   },
   restOptionTextActive: {
     color: COLORS.monstroBlack,
+  },
+  previewBtn: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: COLORS.monstroGray,
+  },
+  previewOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  previewCard: {
+    backgroundColor: COLORS.monstroGray,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  previewImage: {
+    width: '100%',
+    height: 260,
+    borderRadius: 12,
+    marginBottom: 14,
+    backgroundColor: COLORS.monstroBlack,
+  },
+  previewMeta: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.monstroGreen,
+    marginBottom: 8,
+  },
+  previewDesc: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 19,
   },
 });
