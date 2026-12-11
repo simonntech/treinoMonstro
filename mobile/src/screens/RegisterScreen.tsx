@@ -20,7 +20,7 @@ interface RegisterScreenProps {
   onNavigateToLogin: () => void;
 }
 
-const SEXOS: Sexo[] = ['Masculino', 'Feminino', 'Outro', 'Prefiro não informar'];
+const SEXOS: Sexo[] = ['Masculino', 'Feminino', 'Outro'];
 const OBJETIVOS: ObjetivoTreino[] = [
   'Hipertrofia',
   'Emagrecimento',

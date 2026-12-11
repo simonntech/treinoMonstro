@@ -1,4 +1,4 @@
-export type Sexo = 'Masculino' | 'Feminino' | 'Outro' | 'Prefiro não informar';
+export type Sexo = 'Masculino' | 'Feminino' | 'Outro';
 
 export type ObjetivoTreino =
   | 'Hipertrofia'
