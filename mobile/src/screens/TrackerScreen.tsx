@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   Image,
   ScrollView,
   StyleSheet,
@@ -41,7 +42,12 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
 }) => {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [restSeconds, setRestSeconds] = useState(0);
+  const [restCycle, setRestCycle] = useState(0);
   const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);
+  const [exerciseStarted, setExerciseStarted] = useState(false);
+  const [cardWidth, setCardWidth] = useState(0);
+  const [cardHeight, setCardHeight] = useState(0);
+  const borderProgress = useRef(new Animated.Value(0)).current;
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -61,6 +67,24 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (restSeconds <= 0) {
+      borderProgress.stopAnimation();
+      borderProgress.setValue(0);
+      return;
+    }
+
+    borderProgress.stopAnimation();
+    borderProgress.setValue(0);
+    const animation = Animated.timing(borderProgress, {
+      toValue: 1,
+      duration: Math.max(1, defaultRestSeconds) * 1000,
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [borderProgress, defaultRestSeconds, restCycle, restSeconds > 0]);
+
   const formatTime = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
@@ -73,7 +97,9 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     const updatedSets = { ...completedSets, [key]: nextValue };
     setCompletedSets(updatedSets);
     if (nextValue) {
+      setExerciseStarted(false);
       setRestSeconds(defaultRestSeconds);
+      setRestCycle((cycle) => cycle + 1);
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
       );
@@ -82,6 +108,27 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       }
     }
   };
+
+  const perimeter = Math.max(1, 2 * (cardWidth + cardHeight));
+  const topEnd = cardWidth / perimeter;
+  const rightEnd = (cardWidth + cardHeight) / perimeter;
+  const bottomEnd = (2 * cardWidth + cardHeight) / perimeter;
+  const topBorderWidth = borderProgress.interpolate({
+    inputRange: [0, topEnd, 1],
+    outputRange: [0, cardWidth, cardWidth],
+  });
+  const rightBorderHeight = borderProgress.interpolate({
+    inputRange: [0, topEnd, rightEnd, 1],
+    outputRange: [0, 0, cardHeight, cardHeight],
+  });
+  const bottomBorderWidth = borderProgress.interpolate({
+    inputRange: [0, rightEnd, bottomEnd, 1],
+    outputRange: [0, 0, cardWidth, cardWidth],
+  });
+  const leftBorderHeight = borderProgress.interpolate({
+    inputRange: [0, bottomEnd, 1],
+    outputRange: [0, 0, cardHeight],
+  });
 
   const totalCompleted = Object.values(completedSets).filter(Boolean).length;
 
@@ -136,27 +183,23 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           const ex = getExerciseById(activeId);
           const group = MUSCLE_GROUPS[ex.muscleGroup];
           const img = getExerciseImage(ex.id, sexo);
-          const restProgress =
-            restSeconds > 0
-              ? ((defaultRestSeconds - restSeconds) /
-                  Math.max(1, defaultRestSeconds)) *
-                100
-              : 0;
           return (
             <View
+              onLayout={(event) => {
+                setCardWidth(event.nativeEvent.layout.width);
+                setCardHeight(event.nativeEvent.layout.height);
+              }}
               style={[
                 styles.exerciseCard,
-                restSeconds > 0 && { borderColor: COLORS.monstroGreen },
+                exerciseStarted && styles.exerciseCardStarted,
               ]}
             >
               {restSeconds > 0 ? (
-                <View style={styles.cardProgressTrack}>
-                  <View
-                    style={[
-                      styles.cardProgressFill,
-                      { width: `${Math.min(100, Math.max(0, restProgress))}%` },
-                    ]}
-                  />
+                <View pointerEvents="none" style={styles.borderProgressOverlay}>
+                  <Animated.View style={[styles.borderProgressTop, { width: topBorderWidth }]} />
+                  <Animated.View style={[styles.borderProgressRight, { height: rightBorderHeight }]} />
+                  <Animated.View style={[styles.borderProgressBottom, { width: bottomBorderWidth }]} />
+                  <Animated.View style={[styles.borderProgressLeft, { height: leftBorderHeight }]} />
                 </View>
               ) : null}
               {img ? (
@@ -203,6 +246,22 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                   />
                 </View>
               </View>
+
+              <TouchableOpacity
+                style={[styles.startExerciseBtn, exerciseStarted && styles.startExerciseBtnActive]}
+                onPress={() => setExerciseStarted((started) => !started)}
+                accessibilityRole="button"
+                accessibilityLabel={exerciseStarted ? 'Pausar exercício' : 'Começar exercício'}
+              >
+                <Ionicons
+                  name={exerciseStarted ? 'pause' : 'play'}
+                  size={14}
+                  color={exerciseStarted ? COLORS.monstroGreen : COLORS.textSecondary}
+                />
+                <Text style={[styles.startExerciseText, exerciseStarted && styles.startExerciseTextActive]}>
+                  {exerciseStarted ? 'Em andamento' : 'Começar exercício'}
+                </Text>
+              </TouchableOpacity>
 
               <View style={styles.setsRow}>
                 {Array.from({ length: ex.series }).map((_, idx) => {
@@ -344,6 +403,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   exerciseCard: {
+    position: 'relative',
     backgroundColor: COLORS.monstroGray,
     borderRadius: 16,
     padding: 16,
@@ -351,17 +411,70 @@ const styles = StyleSheet.create({
     borderColor: COLORS.monstroGrayLight,
     overflow: 'hidden',
   },
-  cardProgressTrack: {
+  exerciseCardStarted: {
+    borderColor: COLORS.monstroGreen,
+  },
+  borderProgressOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 4,
-    backgroundColor: COLORS.monstroBlack,
+    bottom: 0,
+    zIndex: 2,
+    overflow: 'hidden',
   },
-  cardProgressFill: {
-    height: '100%',
+  borderProgressTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    height: 2,
     backgroundColor: COLORS.monstroGreen,
+  },
+  borderProgressRight: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 2,
+    backgroundColor: COLORS.monstroGreen,
+  },
+  borderProgressBottom: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    height: 2,
+    backgroundColor: COLORS.monstroGreen,
+  },
+  borderProgressLeft: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    width: 2,
+    backgroundColor: COLORS.monstroGreen,
+  },
+  startExerciseBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 9,
+    marginBottom: 10,
+    borderRadius: 8,
+    backgroundColor: COLORS.monstroBlack,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  startExerciseBtnActive: {
+    borderColor: 'rgba(74, 222, 128, 0.45)',
+    backgroundColor: 'rgba(74, 222, 128, 0.08)',
+  },
+  startExerciseText: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  startExerciseTextActive: {
+    color: COLORS.monstroGreen,
   },
   imageWrapper: {
     position: 'relative',
