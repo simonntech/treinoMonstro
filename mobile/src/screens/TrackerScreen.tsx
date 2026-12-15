@@ -11,11 +11,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as Sharing from 'expo-sharing';
+import ViewShot, { captureRef, ViewShotRef } from 'react-native-view-shot';
 import { Ionicons } from '@expo/vector-icons';
 import { WorkoutDay } from '../data/routines';
 import { Sexo } from '../types/client';
 import { getExerciseById, MUSCLE_GROUPS } from '../data/exercises';
-import { getExerciseImage } from '../data/exerciseImages';
+import { getExerciseImage, LOGO_IMAGE } from '../data/exerciseImages';
 import { COLORS } from '../theme/colors';
 
 interface TrackerScreenProps {
@@ -49,6 +51,13 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const [activeSetSeconds, setActiveSetSeconds] = useState(0);
   const [imageWidth, setImageWidth] = useState(0);
   const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
+  const [pendingCompletion, setPendingCompletion] = useState<{
+    duration: number;
+    sets: number;
+    weights: Record<string, number>;
+  } | null>(null);
+  const [sharingResult, setSharingResult] = useState(false);
+  const shareCardRef = useRef<ViewShotRef>(null);
   const borderProgress = useRef(new Animated.Value(0)).current;
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
@@ -172,7 +181,29 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
         parsedWeights[id] = num;
       }
     }
-    onFinish(elapsedSeconds, totalCompleted, parsedWeights);
+    setPendingCompletion({ duration: elapsedSeconds, sets: totalCompleted, weights: parsedWeights });
+  };
+
+  const finishWorkout = () => {
+    if (!pendingCompletion) return;
+    onFinish(pendingCompletion.duration, pendingCompletion.sets, pendingCompletion.weights);
+  };
+
+  const shareWorkoutResult = async () => {
+    if (!shareCardRef.current) return;
+    setSharingResult(true);
+    try {
+      const uri = await captureRef(shareCardRef, { format: 'png', quality: 1, result: 'tmpfile' });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartilhar treino' });
+      } else {
+        Alert.alert('Compartilhamento indisponível', 'Este dispositivo não oferece compartilhamento de arquivos.');
+      }
+    } catch {
+      Alert.alert('Não foi possível compartilhar', 'Tente novamente ou finalize o treino sem compartilhar.');
+    } finally {
+      setSharingResult(false);
+    }
   };
 
   return (
@@ -428,6 +459,49 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           })() : null}
         </View>
       </Modal>
+      <Modal
+        visible={pendingCompletion !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPendingCompletion(null)}
+      >
+        <View style={styles.completionOverlay}>
+          <View style={styles.completionPanel}>
+            <Text style={styles.completionHeading}>Treino concluído!</Text>
+            <Text style={styles.completionHint}>Compartilhe sua conquista</Text>
+            {pendingCompletion ? (
+              <ViewShot ref={shareCardRef} style={styles.shareCard} options={{ format: 'png', quality: 1 }}>
+                <View style={styles.shareCardAccent} />
+                <Image source={LOGO_IMAGE} style={styles.shareLogo} resizeMode="contain" />
+                <Text style={styles.shareEyebrow}>TREINO FINALIZADO</Text>
+                <Text style={styles.shareSlogan}>De hoje tá pago.</Text>
+                <View style={styles.shareDivider} />
+                <View style={styles.shareStats}>
+                  <View style={styles.shareStat}>
+                    <Ionicons name="time-outline" size={21} color={COLORS.monstroGreen} />
+                    <Text style={styles.shareStatValue}>{formatTime(pendingCompletion.duration)}</Text>
+                    <Text style={styles.shareStatLabel}>DURAÇÃO</Text>
+                  </View>
+                  <View style={styles.shareStat}>
+                    <Ionicons name="barbell-outline" size={21} color={COLORS.monstroGreen} />
+                    <Text style={styles.shareStatValue}>{pendingCompletion.sets}</Text>
+                    <Text style={styles.shareStatLabel}>SÉRIES</Text>
+                  </View>
+                </View>
+                <Text style={styles.shareDay}>{day.title}</Text>
+                <Text style={styles.shareBrand}>TREINOMONSTRO</Text>
+              </ViewShot>
+            ) : null}
+            <TouchableOpacity style={styles.shareAction} onPress={shareWorkoutResult} disabled={sharingResult}>
+              <Ionicons name="share-social-outline" size={19} color={COLORS.monstroBlack} />
+              <Text style={styles.shareActionText}>{sharingResult ? 'Preparando...' : 'Compartilhar resultado'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.completeAction} onPress={finishWorkout}>
+              <Text style={styles.completeActionText}>Concluir sem compartilhar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -586,6 +660,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
+  completionOverlay: { flex: 1, justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.82)' },
+  completionPanel: { width: '100%', maxHeight: '94%', padding: 18, borderRadius: 22, backgroundColor: COLORS.monstroGray, borderWidth: 1, borderColor: COLORS.monstroGrayLight },
+  completionHeading: { color: COLORS.textPrimary, textAlign: 'center', fontSize: 22, fontWeight: '900' },
+  completionHint: { marginTop: 4, marginBottom: 14, color: COLORS.textSecondary, textAlign: 'center', fontSize: 13 },
+  shareCard: { overflow: 'hidden', alignItems: 'center', paddingHorizontal: 22, paddingTop: 18, paddingBottom: 16, borderRadius: 18, backgroundColor: COLORS.monstroBlack },
+  shareCardAccent: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: COLORS.monstroGreen },
+  shareLogo: { width: 112, height: 54, marginBottom: 12 },
+  shareEyebrow: { color: COLORS.monstroGreen, fontSize: 10, fontWeight: '900', letterSpacing: 2 },
+  shareSlogan: { marginTop: 5, color: COLORS.textPrimary, fontSize: 30, fontWeight: '900', letterSpacing: -0.8, textAlign: 'center' },
+  shareDivider: { width: '100%', height: 1, marginVertical: 16, backgroundColor: COLORS.monstroGrayLight },
+  shareStats: { width: '100%', flexDirection: 'row', justifyContent: 'space-around' },
+  shareStat: { alignItems: 'center', gap: 3 },
+  shareStatValue: { color: COLORS.textPrimary, fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  shareStatLabel: { color: COLORS.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  shareDay: { marginTop: 16, color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  shareBrand: { marginTop: 12, color: COLORS.monstroGreen, fontSize: 9, fontWeight: '900', letterSpacing: 2 },
+  shareAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 16, minHeight: 50, borderRadius: 14, backgroundColor: COLORS.monstroGreen },
+  shareActionText: { color: COLORS.monstroBlack, fontSize: 15, fontWeight: '900' },
+  completeAction: { alignItems: 'center', paddingVertical: 13 },
+  completeActionText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '700' },
   imageWrapper: {
     position: 'relative',
     borderTopLeftRadius: 24,
