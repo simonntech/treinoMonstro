@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   ImageBackground,
+  Linking,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { LOGO_IMAGE } from '../data/exerciseImages';
 
 const LOGIN_BACKGROUND = require('../../assets/login-bg.jpeg');
+const DEVELOPER_LOGO = require('../../assets/stlogo.png');
 
 interface LoginScreenProps {
   onNavigateToRegister: () => void;
@@ -75,7 +77,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.header}>
+        {showLoginForm ? <View style={styles.header}>
           <Image
             source={LOGO_IMAGE}
             style={styles.logoImage}
@@ -84,7 +86,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
           <Text style={styles.subtitle}>
             {showLoginForm ? 'Acesse sua conta para continuar' : 'Seu próximo treino começa aqui'}
           </Text>
-        </View>
+        </View> : null}
 
         {showLoginForm ? (
         <View style={styles.card}>
@@ -149,14 +151,29 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
           </TouchableOpacity>
         </View>
         ) : (
-          <View style={styles.actions}>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => setShowLoginForm(true)} accessibilityRole="button">
-              <Ionicons name="log-in-outline" size={20} color="#0F172A" />
-              <Text style={styles.primaryButtonText}>Entrar com Login</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.secondaryButton} onPress={onNavigateToRegister} accessibilityRole="button">
-              <Ionicons name="person-add-outline" size={20} color="#F8FAFC" />
-              <Text style={styles.secondaryButtonText}>Cadastrar</Text>
+          <View style={styles.welcomeContent}>
+            <View style={styles.header}>
+              <Image source={LOGO_IMAGE} style={styles.logoImage} resizeMode="contain" />
+              <Text style={styles.subtitle}>Seu próximo treino começa aqui</Text>
+            </View>
+            <View style={styles.actions}>
+              <TouchableOpacity style={styles.primaryButton} onPress={() => setShowLoginForm(true)} accessibilityRole="button">
+                <Ionicons name="log-in-outline" size={20} color="#0F172A" />
+                <Text style={styles.primaryButtonText}>Entrar com Login</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.secondaryButton} onPress={onNavigateToRegister} accessibilityRole="button">
+                <Ionicons name="person-add-outline" size={20} color="#F8FAFC" />
+                <Text style={styles.secondaryButtonText}>Cadastrar</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={styles.creditsLink}
+              onPress={() => Linking.openURL('https://simonntech.github.io/portfolio/')}
+              accessibilityRole="link"
+              accessibilityLabel="Desenvolvido por Simon N Tech. Abrir portfólio."
+            >
+              <Text style={styles.creditsText}>Desenvolvido por</Text>
+              <Image source={DEVELOPER_LOGO} style={styles.developerLogo} resizeMode="contain" />
             </TouchableOpacity>
           </View>
         )}
@@ -190,7 +207,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
     padding: 24,
   },
   header: {
@@ -280,6 +296,34 @@ const styles = StyleSheet.create({
   actions: {
     gap: 14,
     width: '100%',
+  },
+  welcomeContent: {
+    width: '100%',
+    flex: 1,
+    justifyContent: 'center',
+    gap: 20,
+  },
+  creditsLink: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 10,
+    position: 'absolute',
+    bottom: 8,
+    left: 24,
+    right: 24,
+    opacity: 0.78,
+  },
+  creditsText: {
+    color: '#CBD5E1',
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  developerLogo: {
+    width: 78,
+    height: 26,
   },
   secondaryButton: {
     flexDirection: 'row',
