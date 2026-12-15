@@ -46,8 +46,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);
   const [activeSet, setActiveSet] = useState<{ exerciseId: string; index: number } | null>(null);
   const [activeSetSeconds, setActiveSetSeconds] = useState(0);
-  const [cardWidth, setCardWidth] = useState(0);
-  const [cardHeight, setCardHeight] = useState(0);
+  const [imageWidth, setImageWidth] = useState(0);
   const borderProgress = useRef(new Animated.Value(0)).current;
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
@@ -149,25 +148,9 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     setActiveSet({ exerciseId, index: nextSetIndex });
   };
 
-  const perimeter = Math.max(1, 2 * (cardWidth + cardHeight));
-  const topEnd = cardWidth / perimeter;
-  const rightEnd = (cardWidth + cardHeight) / perimeter;
-  const bottomEnd = (2 * cardWidth + cardHeight) / perimeter;
-  const topBorderWidth = borderProgress.interpolate({
-    inputRange: [0, topEnd, 1],
-    outputRange: [0, cardWidth, cardWidth],
-  });
-  const rightBorderHeight = borderProgress.interpolate({
-    inputRange: [0, topEnd, rightEnd, 1],
-    outputRange: [0, 0, cardHeight, cardHeight],
-  });
   const bottomBorderWidth = borderProgress.interpolate({
-    inputRange: [0, rightEnd, bottomEnd, 1],
-    outputRange: [0, 0, cardWidth, cardWidth],
-  });
-  const leftBorderHeight = borderProgress.interpolate({
-    inputRange: [0, bottomEnd, 1],
-    outputRange: [0, 0, cardHeight],
+    inputRange: [0, 1],
+    outputRange: [0, imageWidth],
   });
 
   const totalCompleted = Object.values(completedSets).filter(Boolean).length;
@@ -233,41 +216,26 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           const allSetsDone = nextSetIndex < 0;
           return (
             <View
-              onLayout={(event) => {
-                setCardWidth(event.nativeEvent.layout.width);
-                setCardHeight(event.nativeEvent.layout.height);
-              }}
               style={[
                 styles.exerciseCard,
                 isSetInProgress && styles.exerciseCardStarted,
               ]}
             >
-              {restSeconds > 0 ? (
-                <View pointerEvents="none" style={styles.borderProgressOverlay}>
-                  <Animated.View style={[styles.borderProgressTop, { width: topBorderWidth }]} />
-                  <Animated.View style={[styles.borderProgressRight, { height: rightBorderHeight }]} />
-                  <Animated.View style={[styles.borderProgressBottom, { width: bottomBorderWidth }]} />
-                  <Animated.View style={[styles.borderProgressLeft, { height: leftBorderHeight }]} />
-                </View>
-              ) : null}
               {img ? (
-                <View style={styles.imageWrapper}>
+                <View
+                  style={styles.imageWrapper}
+                  onLayout={(event) => {
+                    setImageWidth(event.nativeEvent.layout.width);
+                  }}
+                >
                   <Image
                     source={img}
                     style={styles.exLargeImage}
                     resizeMode="cover"
                   />
                   {restSeconds > 0 ? (
-                    <View style={styles.restOverlayBadge}>
-                      <Text style={styles.restOverlayText}>
-                        ⏱️ {restSeconds}s
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.restSkipPill}
-                        onPress={() => setRestSeconds(0)}
-                      >
-                        <Text style={styles.restSkipPillText}>Pular</Text>
-                      </TouchableOpacity>
+                    <View pointerEvents="none" style={styles.borderProgressOverlay}>
+                      <Animated.View style={[styles.borderProgressBottom, { width: bottomBorderWidth }]} />
                     </View>
                   ) : null}
                 </View>
@@ -295,26 +263,49 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                 </View>
               </View>
 
-                            <View style={styles.setActionContainer}>
+              <View style={styles.setActionContainer}>
                 <TouchableOpacity
-                  style={[styles.startExerciseBtn, isSetInProgress && styles.startExerciseBtnActive, allSetsDone && styles.startExerciseBtnDone]}
+                  style={[
+                    styles.startExerciseBtn,
+                    isSetInProgress && styles.startExerciseBtnActive,
+                    restSeconds > 0 && styles.startExerciseBtnWaiting,
+                    allSetsDone && styles.startExerciseBtnDone,
+                  ]}
                   onPress={() => handleSetAction(ex.id, ex.series)}
-                  disabled={allSetsDone}
+                  disabled={allSetsDone || restSeconds > 0}
                   accessibilityRole="button"
-                  accessibilityLabel={allSetsDone ? 'Todas as s�ries conclu�das' : isSetInProgress ? `Concluir s�rie ${activeSet.index + 1}` : completedCount > 0 ? `Continuar s�rie ${nextSetIndex + 1}` : 'Iniciar primeira s�rie'}
+                  accessibilityLabel={
+                    allSetsDone
+                      ? 'Todas as séries concluídas'
+                      : restSeconds > 0
+                        ? `Descansando por mais ${restSeconds} segundos`
+                      : isSetInProgress
+                        ? `Concluir série ${activeSet.index + 1}`
+                        : completedCount > 0
+                          ? `Continuar série ${nextSetIndex + 1}`
+                          : 'Iniciar primeira série'
+                  }
                 >
                   <Ionicons
-                    name={allSetsDone ? 'checkmark' : isSetInProgress ? 'checkmark' : 'play'}
+                    name={allSetsDone ? 'checkmark' : restSeconds > 0 ? 'time-outline' : isSetInProgress ? 'checkmark' : 'play'}
                     size={18}
                     color={isSetInProgress || allSetsDone ? COLORS.monstroBlack : COLORS.monstroGreen}
                   />
                   <Text style={[styles.startExerciseText, isSetInProgress && styles.startExerciseTextActive, allSetsDone && styles.startExerciseTextDone]}>
-                    {allSetsDone ? 'Exerc�cio conclu�do' : isSetInProgress ? `Concluir s�rie ${activeSet.index + 1}` : completedCount > 0 ? `Continuar s�rie ${nextSetIndex + 1}` : 'Iniciar s�rie 1'}
+                    {allSetsDone
+                      ? 'Exercício concluído'
+                      : restSeconds > 0
+                        ? `Descansando · ${restSeconds}s`
+                      : isSetInProgress
+                        ? `Concluir série ${activeSet.index + 1}`
+                        : completedCount > 0
+                          ? `Continuar série ${nextSetIndex + 1}`
+                          : 'Iniciar'}
                   </Text>
                 </TouchableOpacity>
                 {isSetInProgress ? (
                   <Text style={styles.setTimerText}>
-                    S�rie {activeSet.index + 1} em andamento � {formatTime(activeSetSeconds)}
+                    Série {activeSet.index + 1} em andamento · {formatTime(activeSetSeconds)}
                   </Text>
                 ) : null}
               </View>
@@ -465,7 +456,10 @@ const styles = StyleSheet.create({
   exerciseCard: {
     position: 'relative',
     backgroundColor: COLORS.monstroGray,
-    borderRadius: 16,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
     padding: 16,
     borderWidth: 1.5,
     borderColor: COLORS.monstroGrayLight,
@@ -500,9 +494,9 @@ const styles = StyleSheet.create({
   borderProgressBottom: {
     position: 'absolute',
     bottom: 0,
-    right: 0,
-    height: 2,
-    backgroundColor: COLORS.monstroGreen,
+    left: 0,
+    height: 13,
+    backgroundColor: 'rgba(74, 222, 128, 0.58)',
   },
   borderProgressLeft: {
     position: 'absolute',
@@ -516,8 +510,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   startExerciseBtn: {
-    minWidth: 176,
-    minHeight: 48,
+    minWidth: 196,
+    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -533,13 +527,16 @@ const styles = StyleSheet.create({
     borderColor: COLORS.monstroGreen,
     backgroundColor: COLORS.monstroGreen,
   },
+  startExerciseBtnWaiting: {
+    opacity: 0.65,
+  },
   startExerciseBtnDone: {
     borderColor: 'rgba(74, 222, 128, 0.25)',
     backgroundColor: 'rgba(74, 222, 128, 0.14)',
   },
   startExerciseText: {
     color: COLORS.monstroGreen,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
   startExerciseTextActive: {
@@ -556,6 +553,11 @@ const styles = StyleSheet.create({
   },
   imageWrapper: {
     position: 'relative',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    overflow: 'hidden',
     marginBottom: 12,
   },
   exHeader: {
@@ -567,38 +569,11 @@ const styles = StyleSheet.create({
   exLargeImage: {
     width: '100%',
     height: 260,
-    borderRadius: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
     backgroundColor: COLORS.monstroBlack,
-  },
-  restOverlayBadge: {
-    position: 'absolute',
-    bottom: 10,
-    right: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(17, 24, 39, 0.88)',
-    borderWidth: 1,
-    borderColor: COLORS.monstroGreen,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  restOverlayText: {
-    color: COLORS.monstroGreen,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  restSkipPill: {
-    backgroundColor: COLORS.monstroGray,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  restSkipPillText: {
-    color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: '700',
   },
   weightBox: {
     alignItems: 'center',
