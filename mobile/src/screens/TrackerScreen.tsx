@@ -44,7 +44,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const [restSeconds, setRestSeconds] = useState(0);
   const [restCycle, setRestCycle] = useState(0);
   const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);
-  const [exerciseStarted, setExerciseStarted] = useState(false);
+  const [activeSet, setActiveSet] = useState<{ exerciseId: string; index: number } | null>(null);
+  const [activeSetSeconds, setActiveSetSeconds] = useState(0);
   const [cardWidth, setCardWidth] = useState(0);
   const [cardHeight, setCardHeight] = useState(0);
   const borderProgress = useRef(new Animated.Value(0)).current;
@@ -66,6 +67,12 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!activeSet) return;
+    const timer = setInterval(() => setActiveSetSeconds((seconds) => seconds + 1), 1000);
+    return () => clearInterval(timer);
+  }, [activeSet]);
 
   useEffect(() => {
     if (restSeconds <= 0) {
@@ -97,7 +104,9 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     const updatedSets = { ...completedSets, [key]: nextValue };
     setCompletedSets(updatedSets);
     if (nextValue) {
-      setExerciseStarted(false);
+      if (activeSet?.exerciseId === exerciseId && activeSet.index === setIndex) {
+        setActiveSet(null);
+      }
       setRestSeconds(defaultRestSeconds);
       setRestCycle((cycle) => cycle + 1);
       const allDone = Array.from({ length: totalSeries }).every(
@@ -107,6 +116,37 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
         setActiveExerciseIndex((prev) => prev + 1);
       }
     }
+  };
+
+  const handleSetAction = (exerciseId: string, totalSeries: number) => {
+    if (activeSet?.exerciseId === exerciseId) {
+      const updatedSets = {
+        ...completedSets,
+        [`${exerciseId}_${activeSet.index}`]: true,
+      };
+      setCompletedSets(updatedSets);
+      setActiveSet(null);
+      setActiveSetSeconds(0);
+      setRestSeconds(defaultRestSeconds);
+      setRestCycle((cycle) => cycle + 1);
+
+      const allDone = Array.from({ length: totalSeries }).every(
+        (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
+      );
+      if (allDone && activeExerciseIndex < day.exerciseIds.length - 1) {
+        setActiveExerciseIndex((prev) => prev + 1);
+      }
+      return;
+    }
+
+    const nextSetIndex = Array.from({ length: totalSeries }).findIndex(
+      (_, idx) => !completedSets[`${exerciseId}_${idx}`]
+    );
+    if (nextSetIndex < 0) return;
+
+    setRestSeconds(0);
+    setActiveSetSeconds(0);
+    setActiveSet({ exerciseId, index: nextSetIndex });
   };
 
   const perimeter = Math.max(1, 2 * (cardWidth + cardHeight));
@@ -183,6 +223,14 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           const ex = getExerciseById(activeId);
           const group = MUSCLE_GROUPS[ex.muscleGroup];
           const img = getExerciseImage(ex.id, sexo);
+          const isSetInProgress = activeSet?.exerciseId === ex.id;
+          const completedCount = Array.from({ length: ex.series }).filter(
+            (_, idx) => completedSets[`${ex.id}_${idx}`]
+          ).length;
+          const nextSetIndex = Array.from({ length: ex.series }).findIndex(
+            (_, idx) => !completedSets[`${ex.id}_${idx}`]
+          );
+          const allSetsDone = nextSetIndex < 0;
           return (
             <View
               onLayout={(event) => {
@@ -191,7 +239,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
               }}
               style={[
                 styles.exerciseCard,
-                exerciseStarted && styles.exerciseCardStarted,
+                isSetInProgress && styles.exerciseCardStarted,
               ]}
             >
               {restSeconds > 0 ? (
@@ -247,21 +295,29 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                 </View>
               </View>
 
-              <TouchableOpacity
-                style={[styles.startExerciseBtn, exerciseStarted && styles.startExerciseBtnActive]}
-                onPress={() => setExerciseStarted((started) => !started)}
-                accessibilityRole="button"
-                accessibilityLabel={exerciseStarted ? 'Pausar exercício' : 'Começar exercício'}
-              >
-                <Ionicons
-                  name={exerciseStarted ? 'pause' : 'play'}
-                  size={14}
-                  color={exerciseStarted ? COLORS.monstroGreen : COLORS.textSecondary}
-                />
-                <Text style={[styles.startExerciseText, exerciseStarted && styles.startExerciseTextActive]}>
-                  {exerciseStarted ? 'Em andamento' : 'Começar exercício'}
-                </Text>
-              </TouchableOpacity>
+                            <View style={styles.setActionContainer}>
+                <TouchableOpacity
+                  style={[styles.startExerciseBtn, isSetInProgress && styles.startExerciseBtnActive, allSetsDone && styles.startExerciseBtnDone]}
+                  onPress={() => handleSetAction(ex.id, ex.series)}
+                  disabled={allSetsDone}
+                  accessibilityRole="button"
+                  accessibilityLabel={allSetsDone ? 'Todas as s�ries conclu�das' : isSetInProgress ? `Concluir s�rie ${activeSet.index + 1}` : completedCount > 0 ? `Continuar s�rie ${nextSetIndex + 1}` : 'Iniciar primeira s�rie'}
+                >
+                  <Ionicons
+                    name={allSetsDone ? 'checkmark' : isSetInProgress ? 'checkmark' : 'play'}
+                    size={18}
+                    color={isSetInProgress || allSetsDone ? COLORS.monstroBlack : COLORS.monstroGreen}
+                  />
+                  <Text style={[styles.startExerciseText, isSetInProgress && styles.startExerciseTextActive, allSetsDone && styles.startExerciseTextDone]}>
+                    {allSetsDone ? 'Exerc�cio conclu�do' : isSetInProgress ? `Concluir s�rie ${activeSet.index + 1}` : completedCount > 0 ? `Continuar s�rie ${nextSetIndex + 1}` : 'Iniciar s�rie 1'}
+                  </Text>
+                </TouchableOpacity>
+                {isSetInProgress ? (
+                  <Text style={styles.setTimerText}>
+                    S�rie {activeSet.index + 1} em andamento � {formatTime(activeSetSeconds)}
+                  </Text>
+                ) : null}
+              </View>
 
               <View style={styles.setsRow}>
                 {Array.from({ length: ex.series }).map((_, idx) => {
@@ -315,7 +371,11 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                   </View>
                   <TouchableOpacity
                     style={styles.viewBtn}
-                    onPress={() => setActiveExerciseIndex(idx)}
+                    onPress={() => {
+                      setActiveSet(null);
+                      setActiveSetSeconds(0);
+                      setActiveExerciseIndex(idx);
+                    }}
                   >
                     <Ionicons
                       name="eye-outline"
@@ -451,30 +511,48 @@ const styles = StyleSheet.create({
     width: 2,
     backgroundColor: COLORS.monstroGreen,
   },
+  setActionContainer: {
+    alignItems: 'center',
+    marginBottom: 12,
+  },
   startExerciseBtn: {
-    alignSelf: 'flex-start',
+    minWidth: 176,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 9,
-    marginBottom: 10,
-    borderRadius: 8,
+    justifyContent: 'center',
+    gap: 9,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 999,
     backgroundColor: COLORS.monstroBlack,
     borderWidth: 1,
-    borderColor: COLORS.monstroGrayLight,
+    borderColor: 'rgba(74, 222, 128, 0.45)',
   },
   startExerciseBtnActive: {
-    borderColor: 'rgba(74, 222, 128, 0.45)',
-    backgroundColor: 'rgba(74, 222, 128, 0.08)',
+    borderColor: COLORS.monstroGreen,
+    backgroundColor: COLORS.monstroGreen,
+  },
+  startExerciseBtnDone: {
+    borderColor: 'rgba(74, 222, 128, 0.25)',
+    backgroundColor: 'rgba(74, 222, 128, 0.14)',
   },
   startExerciseText: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
+    color: COLORS.monstroGreen,
+    fontSize: 14,
     fontWeight: '700',
   },
   startExerciseTextActive: {
+    color: COLORS.monstroBlack,
+  },
+  startExerciseTextDone: {
     color: COLORS.monstroGreen,
+  },
+  setTimerText: {
+    marginTop: 7,
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   imageWrapper: {
     position: 'relative',
