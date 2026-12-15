@@ -3,6 +3,7 @@ import {
   Alert,
   Animated,
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -47,6 +48,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const [activeSet, setActiveSet] = useState<{ exerciseId: string; index: number } | null>(null);
   const [activeSetSeconds, setActiveSetSeconds] = useState(0);
   const [imageWidth, setImageWidth] = useState(0);
+  const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
   const borderProgress = useRef(new Animated.Value(0)).current;
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
@@ -105,9 +107,9 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     if (nextValue) {
       if (activeSet?.exerciseId === exerciseId && activeSet.index === setIndex) {
         setActiveSet(null);
+        setRestSeconds(defaultRestSeconds);
+        setRestCycle((cycle) => cycle + 1);
       }
-      setRestSeconds(defaultRestSeconds);
-      setRestCycle((cycle) => cycle + 1);
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
       );
@@ -143,7 +145,6 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     );
     if (nextSetIndex < 0) return;
 
-    setRestSeconds(0);
     setActiveSetSeconds(0);
     setActiveSet({ exerciseId, index: nextSetIndex });
   };
@@ -360,20 +361,26 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                       {group ? group.name : ex.muscleGroup} • {doneCount}/{ex.series} séries
                     </Text>
                   </View>
-                  <TouchableOpacity
-                    style={styles.viewBtn}
-                    onPress={() => {
-                      setActiveSet(null);
-                      setActiveSetSeconds(0);
-                      setActiveExerciseIndex(idx);
-                    }}
-                  >
+                  <TouchableOpacity style={styles.viewBtn} onPress={() => setPreviewExerciseId(exId)}>
                     <Ionicons
                       name="eye-outline"
                       size={18}
                       color={COLORS.textSecondary}
                     />
                   </TouchableOpacity>
+                  {activeSet ? null : (
+                    <TouchableOpacity
+                      style={styles.viewBtn}
+                      onPress={() => {
+                        setActiveExerciseIndex(idx);
+                        setRestSeconds(0);
+                        setRestCycle((cycle) => cycle + 1);
+                      }}
+                      accessibilityLabel={`Iniciar ${ex.name}`}
+                    >
+                      <Ionicons name="play-outline" size={18} color={COLORS.monstroGreen} />
+                    </TouchableOpacity>
+                  )}
                 </View>
               );
             })}
@@ -393,6 +400,34 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           </Text>
         </TouchableOpacity>
       </View>
+      <Modal
+        visible={previewExerciseId !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewExerciseId(null)}
+      >
+        <View style={styles.previewOverlay}>
+          {previewExerciseId ? (() => {
+            const preview = getExerciseById(previewExerciseId);
+            const previewImage = getExerciseImage(preview.id, sexo);
+            const muscleGroup = MUSCLE_GROUPS[preview.muscleGroup];
+            return (
+              <View style={styles.previewCard}>
+                <View style={styles.previewHeader}>
+                  <Text style={styles.previewTitle}>{preview.name}</Text>
+                  <TouchableOpacity onPress={() => setPreviewExerciseId(null)}>
+                    <Ionicons name="close" size={24} color={COLORS.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+                {previewImage ? <Image source={previewImage} style={styles.previewImage} resizeMode="cover" /> : null}
+                <Text style={styles.previewMeta}>
+                  {muscleGroup?.name ?? preview.muscleGroup} · {preview.series} séries × {preview.repetitions} reps
+                </Text>
+              </View>
+            );
+          })() : null}
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -696,5 +731,42 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 8,
     backgroundColor: COLORS.monstroBlack,
+  },
+  previewOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.78)',
+  },
+  previewCard: {
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: COLORS.monstroGray,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  previewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 14,
+  },
+  previewTitle: {
+    flex: 1,
+    color: COLORS.textPrimary,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  previewImage: {
+    width: '100%',
+    height: 280,
+    borderRadius: 14,
+    backgroundColor: COLORS.monstroBlack,
+  },
+  previewMeta: {
+    marginTop: 14,
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
