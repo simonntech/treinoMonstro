@@ -1,4 +1,5 @@
 import { ImageSourcePropType } from 'react-native';
+import { Sexo } from '../types/client';
 
 export const LOGO_IMAGE: ImageSourcePropType = require('../../assets/logo_treino_monstro.png');
 
@@ -26,6 +27,33 @@ export const EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {
   'abdominal-tradicional': require('../../assets/exercises/abdominal-tradicional.jpg'),
 };
 
-export function getExerciseImage(id: string): ImageSourcePropType | null {
+const FEMALE_EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {
+  'supino-reto': require('../../assets/exercises/supino-reto-f.jpeg'),
+  'supino-inclinado': require('../../assets/exercises/supino-inclinado-f.jpeg'),
+  'supino-inclinado-halteres': require('../../assets/exercises/supino-inclinado-halter-f.jpeg'),
+  'crucifixo-halteres': require('../../assets/exercises/crucifixo-halter-f.jpeg'),
+  'puxada-frontal': require('../../assets/exercises/puxada-frontal-f.jpeg'),
+  'remada-curvada': require('../../assets/exercises/remada-curvada-f.jpeg'),
+  'remada-baixa': require('../../assets/exercises/remada-baixa-f.jpeg'),
+  'barra-fixa': require('../../assets/exercises/barra-fixa-f.jpeg'),
+  'pulldown-corda': require('../../assets/exercises/pulldown-corda-f.jpeg'),
+  'desenvolvimento-ombro': require('../../assets/exercises/desenvolvimento-ombro-f.jpeg'),
+  'elevacao-lateral': require('../../assets/exercises/elevacao-lateral-f.jpeg'),
+  'rosca-direta': require('../../assets/exercises/rosca-direta-f.jpeg'),
+  'rosca-martelo': require('../../assets/exercises/rosca-martelo-f.jpeg'),
+  'triceps-polia': require('../../assets/exercises/triceps-polia-f.jpeg'),
+  'triceps-corda': require('../../assets/exercises/triceps-corda-f.jpeg'),
+  'agachamento-livre': require('../../assets/exercises/agachamento-livre-f.jpeg'),
+  'leg-press': require('../../assets/exercises/leg-press-f.jpeg'),
+  stiff: require('../../assets/exercises/stiff-f.jpeg'),
+  'elevacao-pelvica': require('../../assets/exercises/elevacao-pelvica-f.jpeg'),
+  prancha: require('../../assets/exercises/prancha-f.jpeg'),
+  'abdominal-tradicional': require('../../assets/exercises/abdominal-tradicional-f.jpeg'),
+};
+
+export function getExerciseImage(id: string, sexo: Sexo): ImageSourcePropType | null {
+  if (sexo === 'Feminino') {
+    return FEMALE_EXERCISE_IMAGES[id] || EXERCISE_IMAGES[id] || null;
+  }
   return EXERCISE_IMAGES[id] || null;
 }

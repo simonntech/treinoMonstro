@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WorkoutDay } from '../data/routines';
+import { Sexo } from '../types/client';
 import { getExerciseById, MUSCLE_GROUPS } from '../data/exercises';
 import { getExerciseImage } from '../data/exerciseImages';
 import { COLORS } from '../theme/colors';
@@ -18,6 +19,7 @@ import { COLORS } from '../theme/colors';
 interface TrackerScreenProps {
   planName: string;
   day: WorkoutDay;
+  sexo: Sexo;
   initialWeights: Record<string, number>;
   defaultRestSeconds: number;
   onFinish: (
@@ -31,6 +33,7 @@ interface TrackerScreenProps {
 export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   planName,
   day,
+  sexo,
   initialWeights,
   defaultRestSeconds,
   onFinish,
@@ -132,7 +135,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           const activeId = day.exerciseIds[activeExerciseIndex] || day.exerciseIds[0];
           const ex = getExerciseById(activeId);
           const group = MUSCLE_GROUPS[ex.muscleGroup];
-          const img = getExerciseImage(ex.id);
+          const img = getExerciseImage(ex.id, sexo);
           const restProgress =
             restSeconds > 0
               ? ((defaultRestSeconds - restSeconds) /

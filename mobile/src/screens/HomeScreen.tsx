@@ -101,6 +101,7 @@ export const HomeScreen: React.FC = () => {
       <TrackerScreen
         planName={plan.name}
         day={activeDay}
+        sexo={client.sexo}
         initialWeights={exerciseWeights}
         defaultRestSeconds={restSeconds}
         onFinish={handleFinishWorkout}
@@ -189,7 +190,7 @@ export const HomeScreen: React.FC = () => {
             {currentDay.exerciseIds.map((id, index) => {
               const ex = getExerciseById(id);
               const group = MUSCLE_GROUPS[ex.muscleGroup];
-              const img = getExerciseImage(id);
+              const img = getExerciseImage(id, client.sexo);
               const lastWeight = exerciseWeights[id];
               return (
                 <View key={`${id}-${index}`} style={styles.exerciseRow}>
@@ -337,7 +338,7 @@ export const HomeScreen: React.FC = () => {
           {previewExerciseId ? (() => {
             const ex = getExerciseById(previewExerciseId);
             const group = MUSCLE_GROUPS[ex.muscleGroup];
-            const img = getExerciseImage(ex.id);
+            const img = getExerciseImage(ex.id, client.sexo);
             const lastWeight = exerciseWeights[ex.id];
             return (
               <View style={styles.previewCard}>
