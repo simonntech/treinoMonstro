@@ -3,7 +3,9 @@ import {
   Alert,
   Animated,
   Image,
+  ImageBackground,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +21,8 @@ import { Sexo } from '../types/client';
 import { getExerciseById, MUSCLE_GROUPS } from '../data/exercises';
 import { getExerciseImage, LOGO_IMAGE } from '../data/exerciseImages';
 import { COLORS } from '../theme/colors';
+
+const LOGIN_BACKGROUND = require('../../assets/login-bg.jpeg');
 
 interface TrackerScreenProps {
   planName: string;
@@ -193,7 +197,13 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     if (!shareCardRef.current) return;
     setSharingResult(true);
     try {
-      const uri = await captureRef(shareCardRef, { format: 'png', quality: 1, result: 'tmpfile' });
+      const uri = await captureRef(shareCardRef, {
+        format: 'png',
+        quality: 1,
+        result: 'tmpfile',
+        width: 1080,
+        height: 1920,
+      });
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartilhar treino' });
       } else {
@@ -468,13 +478,29 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
         <View style={styles.completionOverlay}>
           <View style={styles.completionPanel}>
             <Text style={styles.completionHeading}>Treino concluído!</Text>
-            <Text style={styles.completionHint}>Compartilhe sua conquista</Text>
+            <Text style={styles.completionHint}>Seu resultado em formato de story</Text>
             {pendingCompletion ? (
               <ViewShot ref={shareCardRef} style={styles.shareCard} options={{ format: 'png', quality: 1 }}>
+                <ImageBackground
+                  source={LOGIN_BACKGROUND}
+                  style={styles.shareCardBackground}
+                  imageStyle={styles.shareCardBackgroundImage}
+                  blurRadius={Platform.OS === 'ios' ? 8 : 4}
+                  pointerEvents="none"
+                >
+                  <View style={styles.shareCardScrim} />
+                </ImageBackground>
                 <View style={styles.shareCardAccent} />
+                <View style={styles.shareTopRow}>
+                  <Text style={styles.shareEyebrow}>RESULTADO DO DIA</Text>
+                  <Ionicons name="flash" size={22} color={COLORS.monstroGreen} />
+                </View>
                 <Image source={LOGO_IMAGE} style={styles.shareLogo} resizeMode="contain" />
-                <Text style={styles.shareEyebrow}>TREINO FINALIZADO</Text>
-                <Text style={styles.shareSlogan}>De hoje tá pago.</Text>
+                <View style={styles.shareSloganBlock}>
+                  <Text style={styles.shareSloganOverline}>MAIS UM TREINO</Text>
+                  <Text style={styles.shareSlogan}>DE HOJE</Text>
+                  <Text style={styles.shareSloganHighlight}>TÁ PAGO.</Text>
+                </View>
                 <View style={styles.shareDivider} />
                 <View style={styles.shareStats}>
                   <View style={styles.shareStat}>
@@ -488,13 +514,16 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     <Text style={styles.shareStatLabel}>SÉRIES</Text>
                   </View>
                 </View>
-                <Text style={styles.shareDay}>{day.title}</Text>
-                <Text style={styles.shareBrand}>TREINOMONSTRO</Text>
+                <View style={styles.shareDayBadge}>
+                  <Ionicons name="barbell-outline" size={15} color={COLORS.monstroGreen} />
+                  <Text style={styles.shareDay}>{day.title}</Text>
+                </View>
+                <View style={styles.shareBottomMark} />
               </ViewShot>
             ) : null}
             <TouchableOpacity style={styles.shareAction} onPress={shareWorkoutResult} disabled={sharingResult}>
               <Ionicons name="share-social-outline" size={19} color={COLORS.monstroBlack} />
-              <Text style={styles.shareActionText}>{sharingResult ? 'Preparando...' : 'Compartilhar resultado'}</Text>
+              <Text style={styles.shareActionText}>{sharingResult ? 'Preparando...' : 'Compartilhar story'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.completeAction} onPress={finishWorkout}>
               <Text style={styles.completeActionText}>Concluir sem compartilhar</Text>
@@ -664,18 +693,26 @@ const styles = StyleSheet.create({
   completionPanel: { width: '100%', maxHeight: '94%', padding: 18, borderRadius: 22, backgroundColor: COLORS.monstroGray, borderWidth: 1, borderColor: COLORS.monstroGrayLight },
   completionHeading: { color: COLORS.textPrimary, textAlign: 'center', fontSize: 22, fontWeight: '900' },
   completionHint: { marginTop: 4, marginBottom: 14, color: COLORS.textSecondary, textAlign: 'center', fontSize: 13 },
-  shareCard: { overflow: 'hidden', alignItems: 'center', paddingHorizontal: 22, paddingTop: 18, paddingBottom: 16, borderRadius: 18, backgroundColor: COLORS.monstroBlack },
-  shareCardAccent: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: COLORS.monstroGreen },
-  shareLogo: { width: 112, height: 54, marginBottom: 12 },
-  shareEyebrow: { color: COLORS.monstroGreen, fontSize: 10, fontWeight: '900', letterSpacing: 2 },
-  shareSlogan: { marginTop: 5, color: COLORS.textPrimary, fontSize: 30, fontWeight: '900', letterSpacing: -0.8, textAlign: 'center' },
-  shareDivider: { width: '100%', height: 1, marginVertical: 16, backgroundColor: COLORS.monstroGrayLight },
+  shareCard: { width: '72%', aspectRatio: 9 / 16, overflow: 'hidden', alignSelf: 'center', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 18, borderRadius: 18, backgroundColor: '#090D14' },
+  shareCardBackground: { ...StyleSheet.absoluteFill },
+  shareCardBackgroundImage: { resizeMode: 'cover' },
+  shareCardScrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(3, 7, 18, 0.72)' },
+  shareCardAccent: { position: 'absolute', top: 0, left: 0, right: 0, height: 12, backgroundColor: COLORS.monstroGreen },
+  shareTopRow: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  shareLogo: { width: 168, height: 82, marginVertical: 10 },
+  shareEyebrow: { color: COLORS.textSecondary, fontSize: 10, fontWeight: '900', letterSpacing: 2.4 },
+  shareSloganBlock: { width: '100%', alignItems: 'flex-start', paddingVertical: 12 },
+  shareSloganOverline: { marginBottom: 6, color: COLORS.monstroGreen, fontSize: 11, fontWeight: '900', letterSpacing: 2.4 },
+  shareSlogan: { color: COLORS.textPrimary, fontSize: 38, lineHeight: 42, fontWeight: '900', letterSpacing: -1.5 },
+  shareSloganHighlight: { color: COLORS.monstroGreen, fontSize: 42, lineHeight: 48, fontWeight: '900', letterSpacing: -1.8 },
+  shareDivider: { width: '100%', height: 2, marginVertical: 8, backgroundColor: COLORS.monstroGrayLight },
   shareStats: { width: '100%', flexDirection: 'row', justifyContent: 'space-around' },
   shareStat: { alignItems: 'center', gap: 3 },
   shareStatValue: { color: COLORS.textPrimary, fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] },
   shareStatLabel: { color: COLORS.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
-  shareDay: { marginTop: 16, color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', textAlign: 'center' },
-  shareBrand: { marginTop: 12, color: COLORS.monstroGreen, fontSize: 9, fontWeight: '900', letterSpacing: 2 },
+  shareDayBadge: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 999, backgroundColor: COLORS.monstroGray },
+  shareDay: { flexShrink: 1, color: COLORS.textPrimary, fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  shareBottomMark: { width: 42, height: 4, borderRadius: 2, backgroundColor: COLORS.monstroGreen },
   shareAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 16, minHeight: 50, borderRadius: 14, backgroundColor: COLORS.monstroGreen },
   shareActionText: { color: COLORS.monstroBlack, fontSize: 15, fontWeight: '900' },
   completeAction: { alignItems: 'center', paddingVertical: 13 },
