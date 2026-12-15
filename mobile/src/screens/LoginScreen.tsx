@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -17,6 +18,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { LOGO_IMAGE } from '../data/exerciseImages';
 
+const LOGIN_BACKGROUND = require('../../assets/login-bg.jpeg');
+
 interface LoginScreenProps {
   onNavigateToRegister: () => void;
 }
@@ -29,6 +32,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
   const [lembrarSenha, setLembrarSenha] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showLoginForm, setShowLoginForm] = useState(false);
 
   useEffect(() => {
     if (rememberedCredentials?.lembrar) {
@@ -56,6 +60,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
   }
 
   return (
+    <ImageBackground
+      source={LOGIN_BACKGROUND}
+      style={styles.background}
+      imageStyle={styles.backgroundImage}
+      blurRadius={Platform.OS === 'ios' ? 8 : 4}
+    >
+    <View style={styles.scrim} />
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -67,12 +78,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
         <View style={styles.header}>
           <Image
             source={LOGO_IMAGE}
-            style={{ width: 104, height: 104, marginBottom: 12 }}
+            style={styles.logoImage}
             resizeMode="contain"
           />
-          <Text style={styles.subtitle}>Acesse sua conta para continuar</Text>
+          <Text style={styles.subtitle}>
+            {showLoginForm ? 'Acesse sua conta para continuar' : 'Seu próximo treino começa aqui'}
+          </Text>
         </View>
 
+        {showLoginForm ? (
         <View style={styles.card}>
           <Text style={styles.label}>E-mail ou Usuário</Text>
           <View style={styles.inputWrapper}>
@@ -134,22 +148,45 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
             )}
           </TouchableOpacity>
         </View>
+        ) : (
+          <View style={styles.actions}>
+            <TouchableOpacity style={styles.primaryButton} onPress={() => setShowLoginForm(true)} accessibilityRole="button">
+              <Ionicons name="log-in-outline" size={20} color="#0F172A" />
+              <Text style={styles.primaryButtonText}>Entrar com Login</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.secondaryButton} onPress={onNavigateToRegister} accessibilityRole="button">
+              <Ionicons name="person-add-outline" size={20} color="#F8FAFC" />
+              <Text style={styles.secondaryButtonText}>Cadastrar</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
-        <View style={styles.footer}>
+        {showLoginForm ? <View style={styles.footer}>
           <Text style={styles.footerText}>Ainda não tem conta?</Text>
           <TouchableOpacity onPress={onNavigateToRegister}>
             <Text style={styles.footerLink}> Cadastre-se</Text>
           </TouchableOpacity>
-        </View>
+        </View> : null}
       </ScrollView>
     </KeyboardAvoidingView>
+    </ImageBackground>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  background: {
+    flex: 1,
     backgroundColor: '#0F172A',
+  },
+  backgroundImage: {
+    resizeMode: 'cover',
+  },
+  scrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(2, 6, 23, 0.68)',
   },
   scrollContent: {
     flexGrow: 1,
@@ -159,6 +196,11 @@ const styles = StyleSheet.create({
   header: {
     alignItems: 'center',
     marginBottom: 32,
+  },
+  logoImage: {
+    width: 156,
+    height: 156,
+    marginBottom: 16,
   },
   logoBadge: {
     width: 72,
@@ -180,7 +222,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   card: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
     borderRadius: 16,
     padding: 20,
     borderWidth: 1,
@@ -227,11 +269,33 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   primaryButton: {
+    flexDirection: 'row',
+    gap: 10,
     backgroundColor: '#22C55E',
     height: 50,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  actions: {
+    gap: 14,
+    width: '100%',
+  },
+  secondaryButton: {
+    flexDirection: 'row',
+    gap: 10,
+    height: 54,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 250, 252, 0.48)',
+  },
+  secondaryButtonText: {
+    color: '#F8FAFC',
+    fontSize: 16,
+    fontWeight: '700',
   },
   buttonDisabled: {
     opacity: 0.7,
