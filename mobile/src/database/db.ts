@@ -33,6 +33,7 @@ export async function initDatabase(): Promise<void> {
       telefone TEXT,
       data_nascimento TEXT,
       peso_kg REAL,
+      meta_peso_kg REAL,
       altura_cm REAL,
       objetivo TEXT NOT NULL DEFAULT 'Hipertrofia',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -64,7 +65,17 @@ export async function initDatabase(): Promise<void> {
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (client_id, exercise_id)
     );
+    CREATE TABLE IF NOT EXISTS weight_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      client_id INTEGER NOT NULL,
+      peso_kg REAL NOT NULL,
+      recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(clientes)');
+  if (!columns.some((column) => column.name === 'meta_peso_kg')) {
+    await db.execAsync('ALTER TABLE clientes ADD COLUMN meta_peso_kg REAL');
+  }
 }
 
 function mapRowToClient(row: Record<string, unknown>): Client {
@@ -77,6 +88,7 @@ function mapRowToClient(row: Record<string, unknown>): Client {
     telefone: row.telefone ? String(row.telefone) : undefined,
     dataNascimento: row.data_nascimento ? String(row.data_nascimento) : undefined,
     pesoKg: row.peso_kg !== null && row.peso_kg !== undefined ? Number(row.peso_kg) : undefined,
+    metaPesoKg: row.meta_peso_kg !== null && row.meta_peso_kg !== undefined ? Number(row.meta_peso_kg) : undefined,
     alturaCm: row.altura_cm !== null && row.altura_cm !== undefined ? Number(row.altura_cm) : undefined,
     objetivo: (row.objetivo as Client['objetivo']) || 'Hipertrofia',
     createdAt: String(row.created_at),
@@ -105,8 +117,8 @@ export async function createClient(input: RegisterClientInput): Promise<Client> 
   const result = await db.runAsync(
     `INSERT INTO clientes (
       nome_completo, usuario, email, senha_hash, sexo,
-      telefone, data_nascimento, peso_kg, altura_cm, objetivo
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      telefone, data_nascimento, peso_kg, meta_peso_kg, altura_cm, objetivo
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       input.nomeCompleto.trim(),
       normalizedUser,
@@ -116,6 +128,7 @@ export async function createClient(input: RegisterClientInput): Promise<Client> 
       input.telefone?.trim() || null,
       input.dataNascimento?.trim() || null,
       input.pesoKg ?? null,
+      input.metaPesoKg ?? null,
       input.alturaCm ?? null,
       input.objetivo,
     ]
@@ -156,6 +169,25 @@ export async function getClientById(id: number): Promise<Client | null> {
     [id]
   );
   return row ? mapRowToClient(row) : null;
+}
+
+export interface WeightEntry { id: number; pesoKg: number; recordedAt: string }
+
+export async function recordClientWeight(clientId: number, pesoKg: number): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('INSERT INTO weight_history (client_id, peso_kg) VALUES (?, ?)', [clientId, pesoKg]);
+    await db.runAsync('UPDATE clientes SET peso_kg = ? WHERE id = ?', [pesoKg, clientId]);
+  });
+}
+
+export async function getClientWeightHistory(clientId: number): Promise<WeightEntry[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    'SELECT id, peso_kg, recorded_at FROM weight_history WHERE client_id = ? ORDER BY recorded_at DESC LIMIT 20',
+    [clientId]
+  );
+  return rows.map((row) => ({ id: Number(row.id), pesoKg: Number(row.peso_kg), recordedAt: String(row.recorded_at) }));
 }
 
 export async function updateClientProfile(

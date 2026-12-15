@@ -16,6 +16,7 @@ export interface Client {
   telefone?: string;
   dataNascimento?: string;
   pesoKg?: number;
+  metaPesoKg?: number;
   alturaCm?: number;
   objetivo: ObjetivoTreino;
   createdAt: string;
@@ -30,6 +31,7 @@ export interface RegisterClientInput {
   telefone?: string;
   dataNascimento?: string;
   pesoKg?: number;
+  metaPesoKg?: number;
   alturaCm?: number;
   objetivo: ObjetivoTreino;
 }

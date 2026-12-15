@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -17,6 +18,9 @@ import {
   saveExerciseWeights,
   saveWorkoutHistory,
   saveWorkoutPlan,
+  getClientWeightHistory,
+  recordClientWeight,
+  WeightEntry,
   WorkoutHistoryItem,
 } from '../database/db';
 import { PRESET_ROUTINES, WorkoutPlan } from '../data/routines';
@@ -27,7 +31,7 @@ import { TrackerScreen } from './TrackerScreen';
 import { COLORS } from '../theme/colors';
 
 export const HomeScreen: React.FC = () => {
-  const { client, logout } = useAuth();
+  const { client, logout, refreshClient } = useAuth();
   const [plan, setPlan] = useState<WorkoutPlan | null>(null);
   const [history, setHistory] = useState<WorkoutHistoryItem[]>([]);
   const [exerciseWeights, setExerciseWeights] = useState<Record<string, number>>({});
@@ -36,6 +40,8 @@ export const HomeScreen: React.FC = () => {
   const [viewMode, setViewMode] = useState<'dashboard' | 'choosePlan' | 'tracker'>('dashboard');
   const [profileVisible, setProfileVisible] = useState(false);
   const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
+  const [weightInput, setWeightInput] = useState('');
+  const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
 
   const loadData = useCallback(async () => {
     if (!client) return;
@@ -46,9 +52,11 @@ export const HomeScreen: React.FC = () => {
     }
     const savedHistory = await getWorkoutHistory(client.id);
     const savedWeights = await getExerciseWeights(client.id);
+    const savedWeightHistory = await getClientWeightHistory(client.id);
     setPlan(savedPlan);
     setHistory(savedHistory);
     setExerciseWeights(savedWeights);
+    setWeightHistory(savedWeightHistory);
   }, [client]);
 
   useEffect(() => {
@@ -64,6 +72,15 @@ export const HomeScreen: React.FC = () => {
     setPlan(newPlan);
     setSelectedDayIdx(0);
     setViewMode('dashboard');
+  };
+
+  const handleRecordWeight = async () => {
+    const weight = Number(weightInput.replace(',', '.'));
+    if (!Number.isFinite(weight) || weight <= 0 || !client) return;
+    await recordClientWeight(client.id, weight);
+    setWeightInput('');
+    await refreshClient();
+    await loadData();
   };
 
   const handleFinishWorkout = async (
@@ -294,6 +311,52 @@ export const HomeScreen: React.FC = () => {
             {client.pesoKg ? (
               <InfoRow icon="fitness-outline" label="Peso" value={`${client.pesoKg} kg`} />
             ) : null}
+            {client.metaPesoKg ? (
+              <InfoRow
+                icon={client.objetivo === 'Emagrecimento' ? 'trending-down-outline' : 'trending-up-outline'}
+                label={client.objetivo === 'Emagrecimento' ? 'Meta de perda' : 'Meta de ganho'}
+                value={`${client.metaPesoKg} kg`}
+              />
+            ) : null}
+            <View style={styles.weightTracker}>
+              <Text style={styles.restConfigLabel}>Registrar peso</Text>
+              <View style={styles.weightEntryRow}>
+                <TextInput
+                  style={styles.weightEntryInput}
+                  value={weightInput}
+                  onChangeText={setWeightInput}
+                  placeholder="Peso atual em kg"
+                  placeholderTextColor={COLORS.textMuted}
+                  keyboardType="decimal-pad"
+                  accessibilityLabel="Peso atual em quilogramas"
+                />
+                <TouchableOpacity
+                  style={styles.weightSaveButton}
+                  onPress={handleRecordWeight}
+                  accessibilityRole="button"
+                  accessibilityLabel="Salvar registro de peso"
+                >
+                  <Ionicons name="add" size={21} color={COLORS.monstroBlack} />
+                  <Text style={styles.weightSaveText}>Registrar</Text>
+                </TouchableOpacity>
+              </View>
+              {client.pesoKg && client.metaPesoKg ? (
+                <Text style={styles.goalProgressText}>
+                  {client.objetivo === 'Emagrecimento' ? 'Faltam' : 'Progresso até a meta'}: {Math.abs(client.metaPesoKg - client.pesoKg).toFixed(1)} kg
+                </Text>
+              ) : null}
+              {weightHistory.length > 0 ? (
+                <View style={styles.weightHistoryList}>
+                  <Text style={styles.weightHistoryTitle}>Últimos registros</Text>
+                  {weightHistory.slice(0, 5).map((entry) => (
+                    <View key={entry.id} style={styles.weightHistoryRow}>
+                      <Text style={styles.weightHistoryDate}>{new Date(`${entry.recordedAt.replace(' ', 'T')}Z`).toLocaleDateString()}</Text>
+                      <Text style={styles.weightHistoryValue}>{entry.pesoKg.toFixed(1)} kg</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
             {client.alturaCm ? (
               <InfoRow icon="resize-outline" label="Altura" value={`${client.alturaCm} cm`} />
             ) : null}
@@ -675,6 +738,17 @@ const styles = StyleSheet.create({
   restConfigSection: {
     marginTop: 18,
   },
+  weightTracker: { marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: COLORS.monstroBlack },
+  weightEntryRow: { flexDirection: 'row', gap: 8 },
+  weightEntryInput: { flex: 1, height: 44, borderRadius: 10, paddingHorizontal: 12, backgroundColor: COLORS.monstroBlack, color: COLORS.textPrimary, borderWidth: 1, borderColor: COLORS.monstroGrayLight },
+  weightSaveButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 12, borderRadius: 10, backgroundColor: COLORS.monstroGreen },
+  weightSaveText: { color: COLORS.monstroBlack, fontSize: 13, fontWeight: '800' },
+  goalProgressText: { marginTop: 10, color: COLORS.monstroGreen, fontSize: 12, fontWeight: '600' },
+  weightHistoryList: { marginTop: 14, gap: 6 },
+  weightHistoryTitle: { marginBottom: 2, color: COLORS.textSecondary, fontSize: 12, fontWeight: '700' },
+  weightHistoryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
+  weightHistoryDate: { color: COLORS.textSecondary, fontSize: 12 },
+  weightHistoryValue: { color: COLORS.textPrimary, fontSize: 12, fontWeight: '700' },
   restConfigLabel: {
     fontSize: 13,
     fontWeight: '700',

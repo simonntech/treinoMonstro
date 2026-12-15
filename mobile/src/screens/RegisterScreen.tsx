@@ -42,6 +42,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
   const [telefone, setTelefone] = useState('');
   const [dataNascimento, setDataNascimento] = useState('');
   const [pesoKg, setPesoKg] = useState('');
+  const [metaPesoKg, setMetaPesoKg] = useState('');
   const [alturaCm, setAlturaCm] = useState('');
   const [lembrarSenha, setLembrarSenha] = useState(true);
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -75,6 +76,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
     }
 
     const parsedPeso = pesoKg.trim() ? Number(pesoKg.replace(',', '.')) : undefined;
+    const parsedMetaPeso = metaPesoKg.trim() ? Number(metaPesoKg.replace(',', '.')) : undefined;
     const parsedAltura = alturaCm.trim() ? Number(alturaCm.replace(',', '.')) : undefined;
 
     if (parsedPeso !== undefined && (Number.isNaN(parsedPeso) || parsedPeso <= 0)) {
@@ -84,6 +86,10 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
 
     if (parsedAltura !== undefined && (Number.isNaN(parsedAltura) || parsedAltura <= 0)) {
       Alert.alert('Altura inválida', 'Informe uma altura válida em cm.');
+      return;
+    }
+    if (parsedMetaPeso !== undefined && (Number.isNaN(parsedMetaPeso) || parsedMetaPeso <= 0)) {
+      Alert.alert('Meta inválida', 'Informe um peso-meta válido em kg.');
       return;
     }
 
@@ -100,6 +106,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
           telefone,
           dataNascimento,
           pesoKg: parsedPeso,
+          metaPesoKg: parsedMetaPeso,
           alturaCm: parsedAltura,
         },
         lembrarSenha
@@ -280,6 +287,23 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
             </View>
           </View>
 
+          {(objetivo === 'Hipertrofia' || objetivo === 'Emagrecimento') ? (
+            <View style={styles.goalCard}>
+              <Ionicons name={objetivo === 'Hipertrofia' ? 'trending-up-outline' : 'trending-down-outline'} size={20} color="#22C55E" />
+              <View style={styles.goalContent}>
+                <Text style={styles.goalTitle}>{objetivo === 'Hipertrofia' ? 'Meta de ganho de peso' : 'Meta de perda de peso'}</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder={pesoKg ? `Peso desejado (kg), atual ${pesoKg}` : 'Defina o peso desejado (kg)'}
+                  placeholderTextColor="#64748B"
+                  keyboardType="decimal-pad"
+                  value={metaPesoKg}
+                  onChangeText={setMetaPesoKg}
+                />
+              </View>
+            </View>
+          ) : null}
+
           <View style={styles.rememberRow}>
             <Text style={styles.rememberText}>Lembrar senha neste dispositivo</Text>
             <Switch
@@ -430,6 +454,19 @@ const styles = StyleSheet.create({
   halfCol: {
     flex: 1,
   },
+  goalCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  goalContent: { flex: 1, gap: 8 },
+  goalTitle: { color: '#E2E8F0', fontSize: 13, fontWeight: '700' },
   rememberRow: {
     flexDirection: 'row',
     alignItems: 'center',
