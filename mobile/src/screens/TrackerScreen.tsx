@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  AppState,
   Animated,
   Image,
   ImageBackground,
@@ -67,6 +68,9 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const previousRestSeconds = useRef(0);
   const shouldNotifyRestEnd = useRef(false);
   const restNotificationId = useRef<string | null>(null);
+  const restSession = useRef(0);
+  const restEndsAt = useRef<number | null>(null);
+  const restDuration = useRef(0);
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -81,7 +85,15 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   useEffect(() => {
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
-      setRestSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      const deadline = restEndsAt.current;
+      if (deadline !== null) {
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        setRestSeconds(remaining);
+        if (remaining === 0) {
+          restEndsAt.current = null;
+          shouldNotifyRestEnd.current = false;
+        }
+      }
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -125,6 +137,35 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     return () => animation.stop();
   }, [borderProgress, defaultRestSeconds, restCycle, restSeconds > 0]);
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        borderProgress.stopAnimation();
+        return;
+      }
+      const deadline = restEndsAt.current;
+      if (deadline === null) return;
+      const remaining = Math.max(0, (deadline - Date.now()) / 1000);
+      if (remaining <= 0) {
+        restEndsAt.current = null;
+        shouldNotifyRestEnd.current = false;
+        setRestSeconds(0);
+        borderProgress.stopAnimation();
+        borderProgress.setValue(0);
+        return;
+      }
+      setRestSeconds(Math.ceil(remaining));
+      borderProgress.stopAnimation();
+      borderProgress.setValue(Math.min(1, 1 - remaining / Math.max(1, restDuration.current)));
+      Animated.timing(borderProgress, {
+        toValue: 1,
+        duration: remaining * 1000,
+        useNativeDriver: false,
+      }).start();
+    });
+    return () => subscription.remove();
+  }, [borderProgress]);
+
   const formatTime = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
@@ -133,17 +174,36 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
 
   const cancelRestNotification = async () => {
     if (!restNotificationId.current) return;
-    await Notifications.cancelScheduledNotificationAsync(restNotificationId.current);
+    const notificationId = restNotificationId.current;
     restNotificationId.current = null;
+    try {
+      await Notifications.cancelScheduledNotificationAsync(notificationId);
+    } catch (error) {
+      console.warn('Não foi possível cancelar a notificação de descanso:', error);
+    }
   };
 
-  const scheduleRestNotification = async () => {
+  const stopRestTimer = () => {
+    restSession.current += 1;
+    shouldNotifyRestEnd.current = false;
+    previousRestSeconds.current = 0;
+    restEndsAt.current = null;
+    setRestSeconds(0);
+    setRestCycle((cycle) => cycle + 1);
+    borderProgress.stopAnimation();
+    borderProgress.setValue(0);
+    void cancelRestNotification();
+  };
+
+  const scheduleRestNotification = async (session: number) => {
     try {
       const permission = await Notifications.getPermissionsAsync();
       if (!permission.granted) return;
 
       await cancelRestNotification();
-      restNotificationId.current = await Notifications.scheduleNotificationAsync({
+      const deadline = restEndsAt.current;
+      if (deadline === null || deadline <= Date.now()) return;
+      const notificationId = await Notifications.scheduleNotificationAsync({
         content: {
           title: 'Descanso finalizado',
           body: 'Hora de continuar o treino.',
@@ -151,13 +211,30 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           ...(Platform.OS === 'android' ? { channelId: 'workout-rest' } : {}),
         },
         trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: Math.max(1, defaultRestSeconds),
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: new Date(deadline),
+          ...(Platform.OS === 'android' ? { channelId: 'workout-rest' } : {}),
         },
       });
+      if (session !== restSession.current) {
+        await Notifications.cancelScheduledNotificationAsync(notificationId);
+      } else {
+        restNotificationId.current = notificationId;
+      }
     } catch (error) {
       console.warn('Não foi possível agendar o aviso de descanso:', error);
     }
+  };
+
+  const beginRestTimer = () => {
+    restSession.current += 1;
+    const session = restSession.current;
+    shouldNotifyRestEnd.current = true;
+    restDuration.current = Math.max(1, defaultRestSeconds);
+    restEndsAt.current = Date.now() + restDuration.current * 1000;
+    setRestSeconds(defaultRestSeconds);
+    setRestCycle((cycle) => cycle + 1);
+    void scheduleRestNotification(session);
   };
 
   const toggleSet = (exerciseId: string, setIndex: number, totalSeries: number) => {
@@ -169,10 +246,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       if (activeSet?.exerciseId === exerciseId && activeSet.index === setIndex) {
         setActiveSet(null);
       }
-      shouldNotifyRestEnd.current = true;
-      setRestSeconds(defaultRestSeconds);
-      setRestCycle((cycle) => cycle + 1);
-      void scheduleRestNotification();
+      beginRestTimer();
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
       );
@@ -191,10 +265,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       setCompletedSets(updatedSets);
       setActiveSet(null);
       setActiveSetSeconds(0);
-      shouldNotifyRestEnd.current = true;
-      setRestSeconds(defaultRestSeconds);
-      setRestCycle((cycle) => cycle + 1);
-      void scheduleRestNotification();
+      beginRestTimer();
 
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
@@ -210,7 +281,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     );
     if (nextSetIndex < 0) return;
 
-    void cancelRestNotification();
+    stopRestTimer();
     shouldNotifyRestEnd.current = false;
     setActiveSetSeconds(0);
     setActiveSet({ exerciseId, index: nextSetIndex });
@@ -338,7 +409,10 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
               ) : null}
               <View style={styles.exHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.exName}>{ex.name}</Text>
+                  <View style={styles.exerciseNameRow}>
+                    <Text style={styles.exName}>{ex.name}</Text>
+                    {allSetsDone ? <Ionicons name="checkmark-circle" size={19} color={COLORS.monstroGreen} /> : null}
+                  </View>
                   <Text style={styles.exMeta}>
                     {group ? group.name : ex.muscleGroup} •{' '}
                     {ex.series} séries × {ex.repetitions} reps
@@ -365,16 +439,17 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     styles.startExerciseBtn,
                     isSetInProgress && styles.startExerciseBtnActive,
                     restSeconds > 0 && styles.startExerciseBtnWaiting,
-                    allSetsDone && styles.startExerciseBtnDone,
+                    restSeconds > 0 && styles.stopRestBtn,
+                    allSetsDone && restSeconds === 0 && styles.startExerciseBtnDone,
                   ]}
-                  onPress={() => handleSetAction(ex.id, ex.series)}
-                  disabled={allSetsDone || restSeconds > 0}
+                  onPress={() => restSeconds > 0 ? stopRestTimer() : handleSetAction(ex.id, ex.series)}
+                  disabled={allSetsDone && restSeconds === 0}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    allSetsDone
-                      ? 'Todas as séries concluídas'
-                      : restSeconds > 0
-                        ? `Descansando por mais ${restSeconds} segundos`
+                    restSeconds > 0
+                      ? `Interromper descanso de ${restSeconds} segundos`
+                      : allSetsDone
+                        ? 'Todas as séries concluídas'
                       : isSetInProgress
                         ? `Concluir série ${activeSet.index + 1}`
                         : completedCount > 0
@@ -383,15 +458,15 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                   }
                 >
                   <Ionicons
-                    name={allSetsDone ? 'checkmark' : restSeconds > 0 ? 'time-outline' : isSetInProgress ? 'checkmark' : 'play'}
+                    name={restSeconds > 0 ? 'close-circle-outline' : allSetsDone ? 'checkmark' : isSetInProgress ? 'checkmark' : 'play'}
                     size={18}
-                    color={isSetInProgress || allSetsDone ? COLORS.monstroBlack : COLORS.monstroGreen}
+                    color={restSeconds > 0 ? '#F87171' : isSetInProgress || allSetsDone ? COLORS.monstroBlack : COLORS.monstroGreen}
                   />
                   <Text style={[styles.startExerciseText, isSetInProgress && styles.startExerciseTextActive, allSetsDone && styles.startExerciseTextDone]}>
-                    {allSetsDone
-                      ? 'Exercício concluído'
-                      : restSeconds > 0
-                        ? `Descansando · ${restSeconds}s`
+                    {restSeconds > 0
+                      ? `Parar descanso · ${restSeconds}s`
+                      : allSetsDone
+                        ? 'Exercício concluído'
                       : isSetInProgress
                         ? `Concluir série ${activeSet.index + 1}`
                         : completedCount > 0
@@ -451,7 +526,10 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                   style={[styles.compactRow, isCompleted && styles.compactRowDone]}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.compactName}>{ex.name}</Text>
+                    <View style={styles.exerciseNameRow}>
+                      <Text style={styles.compactName}>{ex.name}</Text>
+                      {isCompleted ? <Ionicons name="checkmark-circle" size={17} color={COLORS.monstroGreen} /> : null}
+                    </View>
                     <Text style={styles.compactMeta}>
                       {group ? group.name : ex.muscleGroup} • {doneCount}/{ex.series} séries
                     </Text>
@@ -467,9 +545,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     <TouchableOpacity
                       style={styles.viewBtn}
                       onPress={() => {
+                        stopRestTimer();
                         setActiveExerciseIndex(idx);
-                        setRestSeconds(0);
-                        setRestCycle((cycle) => cycle + 1);
                       }}
                       accessibilityLabel={`Iniciar ${ex.name}`}
                     >
@@ -722,6 +799,9 @@ const styles = StyleSheet.create({
   startExerciseBtnWaiting: {
     opacity: 0.65,
   },
+  stopRestBtn: {
+    borderColor: 'rgba(248, 113, 113, 0.5)',
+  },
   startExerciseBtnDone: {
     borderColor: 'rgba(74, 222, 128, 0.25)',
     backgroundColor: 'rgba(74, 222, 128, 0.14)',
@@ -820,6 +900,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: COLORS.textPrimary,
+  },
+  exerciseNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   exMeta: {
     fontSize: 12,
