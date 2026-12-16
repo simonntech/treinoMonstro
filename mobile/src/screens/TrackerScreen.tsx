@@ -407,12 +407,13 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           </Text>
         </View>
         <TouchableOpacity
-          style={styles.profileShortcut}
+          style={styles.restShortcut}
           onPress={() => setRestSettingsVisible(true)}
           accessibilityRole="button"
-          accessibilityLabel="Abrir configurações do perfil e tempo de descanso"
+          accessibilityLabel="Ajustar intervalo de descanso"
         >
-          <Ionicons name="person-circle-outline" size={28} color={COLORS.monstroGreen} />
+          <Ionicons name="settings-outline" size={17} color={COLORS.monstroGreen} />
+          <Text style={styles.restShortcutText}>Intervalo</Text>
         </TouchableOpacity>
       </View>
 
@@ -753,13 +754,20 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
-  profileShortcut: {
-    width: 38,
-    height: 38,
+  restShortcut: {
+    minHeight: 38,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
     borderRadius: 19,
     backgroundColor: COLORS.monstroBlack,
+  },
+  restShortcutText: {
+    color: COLORS.monstroGreen,
+    fontSize: 11,
+    fontWeight: '800',
   },
   settingsOverlay: {
     flex: 1,

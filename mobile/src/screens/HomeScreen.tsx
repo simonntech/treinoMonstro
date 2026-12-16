@@ -320,17 +320,22 @@ export const HomeScreen: React.FC = () => {
               const group = MUSCLE_GROUPS[ex.muscleGroup];
               const img = getExerciseImage(id, client.sexo);
               const lastWeight = exerciseWeights[id];
+              const completedBefore = workoutProgress?.planId === plan.name && workoutProgress.dayLetter === currentDay.letter &&
+                Array.from({ length: ex.series }).every((_, setIdx) => workoutProgress.completedSets[`${id}_${setIdx}`]);
               return (
-                <View key={`${id}-${index}`} style={styles.exerciseRow}>
+                <View key={`${id}-${index}`} style={[styles.exerciseRow, completedBefore && styles.exerciseRowDone]}>
                   {img ? (
-                    <Image source={img} style={styles.exThumb} />
+                    <Image source={img} style={[styles.exThumb, completedBefore && styles.exThumbDone]} />
                   ) : (
                     <View style={styles.exIndex}>
                       <Text style={styles.exIndexText}>{index + 1}</Text>
                     </View>
                   )}
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.exName}>{ex.name}</Text>
+                    <View style={styles.exerciseNameRow}>
+                      {completedBefore ? <Ionicons name="checkmark-circle" size={17} color={COLORS.monstroGreen} /> : null}
+                      <Text style={styles.exName}>{ex.name}</Text>
+                    </View>
                     <Text style={styles.exMeta}>
                       {group ? group.name : ex.muscleGroup}
                       {lastWeight !== undefined ? ` • Última: ${lastWeight} kg` : ''}
@@ -685,6 +690,11 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     gap: 10,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  exerciseRowDone: {
+    borderColor: COLORS.monstroGreen,
   },
   exIndex: {
     width: 38,
@@ -699,6 +709,15 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 10,
     backgroundColor: COLORS.monstroGray,
+  },
+  exThumbDone: {
+    borderWidth: 1,
+    borderColor: COLORS.monstroGreen,
+  },
+  exerciseNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   exIndexText: {
     color: COLORS.monstroGreen,
