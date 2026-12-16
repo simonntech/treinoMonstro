@@ -202,6 +202,16 @@ export const HomeScreen: React.FC = () => {
           <Text style={styles.dayTitle}>{currentDay.title}</Text>
           <Text style={styles.daySubtitle}>{currentDay.subtitle}</Text>
 
+          <TouchableOpacity
+            style={styles.startButton}
+            onPress={() => setViewMode('tracker')}
+            accessibilityRole="button"
+            accessibilityLabel={`Iniciar treino ${currentDay.letter}`}
+          >
+            <Ionicons name="play-circle" size={23} color={COLORS.monstroBlack} />
+            <Text style={styles.startButtonText}>Iniciar Treino {currentDay.letter}</Text>
+          </TouchableOpacity>
+
           {/* Exercises List */}
           <View style={styles.exerciseList}>
             {currentDay.exerciseIds.map((id, index) => {
@@ -243,15 +253,6 @@ export const HomeScreen: React.FC = () => {
             })}
           </View>
 
-          <TouchableOpacity
-            style={styles.startButton}
-            onPress={() => setViewMode('tracker')}
-          >
-            <Ionicons name="play" size={18} color={COLORS.monstroBlack} />
-            <Text style={styles.startButtonText}>
-              Iniciar Treino {currentDay.letter}
-            </Text>
-          </TouchableOpacity>
         </View>
       ) : null}
 
@@ -626,6 +627,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.monstroGreen,
     borderRadius: 14,
     paddingVertical: 14,
+    marginTop: 16,
+    marginBottom: 18,
   },
   startButtonText: {
     color: COLORS.monstroBlack,

@@ -67,7 +67,6 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const previousRestSeconds = useRef(0);
   const shouldNotifyRestEnd = useRef(false);
   const restNotificationId = useRef<string | null>(null);
-  const notificationPermissionRequested = useRef(false);
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -88,15 +87,6 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   }, []);
 
   useEffect(() => {
-    if (Platform.OS === 'android') {
-      Notifications.setNotificationChannelAsync('workout-rest', {
-        name: 'Fim do descanso',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250],
-        sound: 'default',
-        lightColor: COLORS.monstroGreen,
-      });
-    }
     return () => {
       if (restNotificationId.current) {
         Notifications.cancelScheduledNotificationAsync(restNotificationId.current);
@@ -149,11 +139,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
 
   const scheduleRestNotification = async () => {
     try {
-      let permission = await Notifications.getPermissionsAsync();
-      if (!permission.granted && !notificationPermissionRequested.current) {
-        notificationPermissionRequested.current = true;
-        permission = await Notifications.requestPermissionsAsync();
-      }
+      const permission = await Notifications.getPermissionsAsync();
       if (!permission.granted) return;
 
       await cancelRestNotification();

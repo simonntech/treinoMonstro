@@ -44,7 +44,25 @@ export default function App() {
   useEffect(() => {
     if (Platform.OS === 'android') {
       NavigationBar.setHidden(true);
+      NavigationBar.setStyle('dark');
     }
+    void (async () => {
+      try {
+        if (Platform.OS === 'android') {
+          await Notifications.setNotificationChannelAsync('workout-rest', {
+            name: 'Fim do descanso',
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 250],
+            sound: 'default',
+            lightColor: '#4ADE80',
+          });
+        }
+        const permission = await Notifications.getPermissionsAsync();
+        if (!permission.granted) await Notifications.requestPermissionsAsync();
+      } catch (error) {
+        console.warn('Não foi possível configurar notificações:', error);
+      }
+    })();
   }, []);
 
   return (
