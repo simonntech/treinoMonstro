@@ -24,7 +24,7 @@ import { getExerciseById, MUSCLE_GROUPS } from '../data/exercises';
 import { getExerciseImage, LOGO_IMAGE } from '../data/exerciseImages';
 import { COLORS } from '../theme/colors';
 
-const LOGIN_BACKGROUND = require('../../assets/login-bg.jpeg');
+const SHARE_BACKGROUND = require('../../assets/share-bg.jpeg');
 
 interface TrackerScreenProps {
   planName: string;
@@ -662,12 +662,21 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       >
         <View style={styles.completionOverlay}>
           <View style={styles.completionPanel}>
+            <TouchableOpacity
+              style={styles.completionCloseButton}
+              onPress={finishWorkout}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar compartilhamento e concluir treino sem compartilhar"
+              hitSlop={8}
+            >
+              <Ionicons name="close" size={22} color={COLORS.textSecondary} />
+            </TouchableOpacity>
             <Text style={styles.completionHeading}>Treino concluído!</Text>
             <Text style={styles.completionHint}>Seu resultado em formato de story</Text>
             {pendingCompletion ? (
               <ViewShot ref={shareCardRef} style={styles.shareCard} options={{ format: 'png', quality: 1 }}>
                 <ImageBackground
-                  source={LOGIN_BACKGROUND}
+                  source={SHARE_BACKGROUND}
                   style={styles.shareCardBackground}
                   imageStyle={styles.shareCardBackgroundImage}
                   blurRadius={Platform.OS === 'ios' ? 8 : 4}
@@ -677,12 +686,11 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                 </ImageBackground>
                 <View style={styles.shareCardAccent} />
                 <View style={styles.shareTopRow}>
-                  <Text style={styles.shareEyebrow}>RESULTADO DO DIA</Text>
                   <Ionicons name="flash" size={22} color={COLORS.monstroGreen} />
                 </View>
                 <Image source={LOGO_IMAGE} style={styles.shareLogo} resizeMode="contain" />
                 <View style={styles.shareSloganBlock}>
-                  <Text style={styles.shareSloganOverline}>MAIS UM TREINO</Text>
+                  <Text style={styles.shareSloganOverline}>MAIS UM TREINO!!</Text>
                   <Text style={styles.shareSlogan}>DE HOJE</Text>
                   <Text style={styles.shareSloganHighlight}>TÁ PAGO.</Text>
                 </View>
@@ -693,16 +701,6 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     <Text style={styles.shareStatValue}>{formatTime(pendingCompletion.duration)}</Text>
                     <Text style={styles.shareStatLabel}>DURAÇÃO</Text>
                   </View>
-                  <View style={styles.shareStat}>
-                    <Ionicons name="barbell-outline" size={21} color={COLORS.monstroGreen} />
-                    <Text style={styles.shareStatValue}>{pendingCompletion.sets}</Text>
-                    <Text style={styles.shareStatLabel}>SÉRIES</Text>
-                  </View>
-
-                </View>
-                <View style={styles.shareDayBadge}>
-                  <Ionicons name="barbell-outline" size={15} color={COLORS.monstroGreen} />
-                  <Text style={styles.shareDay}>{day.title}</Text>
                 </View>
                 <View style={styles.shareBottomMark} />
               </ViewShot>
@@ -710,9 +708,6 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
             <TouchableOpacity style={styles.shareAction} onPress={shareWorkoutResult} disabled={sharingResult}>
               <Ionicons name="share-social-outline" size={19} color={COLORS.monstroBlack} />
               <Text style={styles.shareActionText}>{sharingResult ? 'Preparando...' : 'Compartilhar story'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.completeAction} onPress={finishWorkout}>
-              <Text style={styles.completeActionText}>Concluir sem compartilhar</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -983,7 +978,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   completionOverlay: { flex: 1, justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.82)' },
-  completionPanel: { width: '100%', maxHeight: '94%', padding: 18, borderRadius: 22, backgroundColor: COLORS.monstroGray, borderWidth: 1, borderColor: COLORS.monstroGrayLight },
+  completionPanel: { position: 'relative', width: '100%', maxHeight: '94%', padding: 18, borderRadius: 22, backgroundColor: COLORS.monstroGray, borderWidth: 1, borderColor: COLORS.monstroGrayLight },
+  completionCloseButton: { position: 'absolute', zIndex: 2, top: 10, right: 10, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.82)' },
   completionHeading: { color: COLORS.textPrimary, textAlign: 'center', fontSize: 22, fontWeight: '900' },
   completionHint: { marginTop: 4, marginBottom: 14, color: COLORS.textSecondary, textAlign: 'center', fontSize: 13 },
   shareCard: { width: '72%', aspectRatio: 9 / 16, overflow: 'hidden', alignSelf: 'center', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 18, borderRadius: 18, backgroundColor: '#090D14' },
@@ -993,23 +989,18 @@ const styles = StyleSheet.create({
   shareCardAccent: { position: 'absolute', top: 0, left: 0, right: 0, height: 12, backgroundColor: COLORS.monstroGreen },
   shareTopRow: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   shareLogo: { width: 168, height: 82, marginVertical: 10 },
-  shareEyebrow: { color: COLORS.textSecondary, fontSize: 10, fontWeight: '900', letterSpacing: 2.4 },
   shareSloganBlock: { width: '100%', alignItems: 'flex-start', paddingVertical: 12 },
   shareSloganOverline: { marginBottom: 6, color: COLORS.monstroGreen, fontSize: 11, fontWeight: '900', letterSpacing: 2.4 },
-  shareSlogan: { color: COLORS.textPrimary, fontSize: 38, lineHeight: 42, fontWeight: '900', letterSpacing: -1.5 },
-  shareSloganHighlight: { color: COLORS.monstroGreen, fontSize: 42, lineHeight: 48, fontWeight: '900', letterSpacing: -1.8 },
+  shareSlogan: { color: COLORS.textPrimary, fontSize: 34, lineHeight: 38, fontWeight: '900', letterSpacing: -1.3 },
+  shareSloganHighlight: { color: COLORS.monstroGreen, fontSize: 36, lineHeight: 42, fontWeight: '900', letterSpacing: -1.4 },
   shareDivider: { width: '100%', height: 2, marginVertical: 8, backgroundColor: COLORS.monstroGrayLight },
-  shareStats: { width: '100%', flexDirection: 'row', justifyContent: 'space-around' },
+  shareStats: { width: '100%', flexDirection: 'row', justifyContent: 'center' },
   shareStat: { alignItems: 'center', gap: 3 },
   shareStatValue: { color: COLORS.textPrimary, fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] },
   shareStatLabel: { color: COLORS.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
-  shareDayBadge: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 999, backgroundColor: COLORS.monstroGray },
-  shareDay: { flexShrink: 1, color: COLORS.textPrimary, fontSize: 11, fontWeight: '800', textAlign: 'center' },
   shareBottomMark: { width: 42, height: 4, borderRadius: 2, backgroundColor: COLORS.monstroGreen },
   shareAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 16, minHeight: 50, borderRadius: 14, backgroundColor: COLORS.monstroGreen },
   shareActionText: { color: COLORS.monstroBlack, fontSize: 15, fontWeight: '900' },
-  completeAction: { alignItems: 'center', paddingVertical: 13 },
-  completeActionText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '700' },
   imageWrapper: {
     position: 'relative',
     borderTopLeftRadius: 24,
