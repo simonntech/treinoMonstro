@@ -32,6 +32,10 @@ interface TrackerScreenProps {
   sexo: Sexo;
   initialWeights: Record<string, number>;
   defaultRestSeconds: number;
+  clientId: number;
+  initialProgress?: WorkoutProgress | null;
+  onRestSecondsChange: (seconds: number) => void;
+  onProgressChange: (progress: WorkoutProgress) => void;
   onFinish: (
     durationSeconds: number,
     totalSetsCompleted: number,
@@ -40,21 +44,37 @@ interface TrackerScreenProps {
   onCancel: () => void;
 }
 
+export interface WorkoutProgress {
+  planId: string;
+  dayLetter: string;
+  elapsedSeconds: number;
+  completedSets: Record<string, boolean>;
+  weightsText: Record<string, string>;
+  activeExerciseIndex: number;
+  activeSet: { exerciseId: string; index: number } | null;
+  activeSetSeconds: number;
+  restEndsAt: number | null;
+}
+
 export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   planName,
   day,
   sexo,
   initialWeights,
   defaultRestSeconds,
+  clientId,
+  initialProgress,
+  onRestSecondsChange,
+  onProgressChange,
   onFinish,
   onCancel,
 }) => {
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [restSeconds, setRestSeconds] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(initialProgress?.elapsedSeconds ?? 0);
+  const [restSeconds, setRestSeconds] = useState(() => initialProgress?.restEndsAt ? Math.max(0, Math.ceil((initialProgress.restEndsAt - Date.now()) / 1000)) : 0);
   const [restCycle, setRestCycle] = useState(0);
-  const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);
-  const [activeSet, setActiveSet] = useState<{ exerciseId: string; index: number } | null>(null);
-  const [activeSetSeconds, setActiveSetSeconds] = useState(0);
+  const [activeExerciseIndex, setActiveExerciseIndex] = useState(initialProgress?.activeExerciseIndex ?? 0);
+  const [activeSet, setActiveSet] = useState<{ exerciseId: string; index: number } | null>(initialProgress?.activeSet ?? null);
+  const [activeSetSeconds, setActiveSetSeconds] = useState(initialProgress?.activeSetSeconds ?? 0);
   const [imageWidth, setImageWidth] = useState(0);
   const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
   const [pendingCompletion, setPendingCompletion] = useState<{
@@ -69,11 +89,11 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const shouldNotifyRestEnd = useRef(false);
   const restNotificationId = useRef<string | null>(null);
   const restSession = useRef(0);
-  const restEndsAt = useRef<number | null>(null);
+  const restEndsAt = useRef<number | null>(initialProgress?.restEndsAt ?? null);
   const restDuration = useRef(0);
-  const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
+  const [completedSets, setCompletedSets] = useState<Record<string, boolean>>(initialProgress?.completedSets ?? {});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
-    const init: Record<string, string> = {};
+    const init: Record<string, string> = { ...(initialProgress?.weightsText ?? {}) };
     for (const id of day.exerciseIds) {
       if (initialWeights[id] !== undefined) {
         init[id] = String(initialWeights[id]);
@@ -81,6 +101,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     }
     return init;
   });
+  const [restSettingsVisible, setRestSettingsVisible] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -97,6 +118,20 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    onProgressChange({
+      planId: planName,
+      dayLetter: day.letter,
+      elapsedSeconds,
+      completedSets,
+      weightsText,
+      activeExerciseIndex,
+      activeSet,
+      activeSetSeconds,
+      restEndsAt: restEndsAt.current,
+    });
+  }, [activeExerciseIndex, activeSet, activeSetSeconds, completedSets, day.letter, elapsedSeconds, onProgressChange, planName, restSeconds, weightsText]);
 
   useEffect(() => {
     return () => {
@@ -225,6 +260,15 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       console.warn('Não foi possível agendar o aviso de descanso:', error);
     }
   };
+
+  useEffect(() => {
+    const deadline = initialProgress?.restEndsAt;
+    if (deadline && deadline > Date.now()) {
+      restSession.current += 1;
+      shouldNotifyRestEnd.current = true;
+      void scheduleRestNotification(restSession.current);
+    }
+  }, []);
 
   const beginRestTimer = () => {
     restSession.current += 1;
@@ -362,6 +406,14 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
             {restSeconds > 0 ? `${restSeconds}s` : '--'}
           </Text>
         </View>
+        <TouchableOpacity
+          style={styles.profileShortcut}
+          onPress={() => setRestSettingsVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir configurações do perfil e tempo de descanso"
+        >
+          <Ionicons name="person-circle-outline" size={28} color={COLORS.monstroGreen} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -386,6 +438,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
               style={[
                 styles.exerciseCard,
                 isSetInProgress && styles.exerciseCardStarted,
+                allSetsDone && styles.exerciseCardDone,
               ]}
             >
               {img ? (
@@ -410,8 +463,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
               <View style={styles.exHeader}>
                 <View style={{ flex: 1 }}>
                   <View style={styles.exerciseNameRow}>
-                    <Text style={styles.exName}>{ex.name}</Text>
                     {allSetsDone ? <Ionicons name="checkmark-circle" size={19} color={COLORS.monstroGreen} /> : null}
+                    <Text style={styles.exName}>{ex.name}</Text>
                   </View>
                   <Text style={styles.exMeta}>
                     {group ? group.name : ex.muscleGroup} •{' '}
@@ -527,8 +580,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                 >
                   <View style={{ flex: 1 }}>
                     <View style={styles.exerciseNameRow}>
-                      <Text style={styles.compactName}>{ex.name}</Text>
                       {isCompleted ? <Ionicons name="checkmark-circle" size={17} color={COLORS.monstroGreen} /> : null}
+                      <Text style={styles.compactName}>{ex.name}</Text>
                     </View>
                     <Text style={styles.compactMeta}>
                       {group ? group.name : ex.muscleGroup} • {doneCount}/{ex.series} séries
@@ -644,6 +697,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     <Text style={styles.shareStatValue}>{pendingCompletion.sets}</Text>
                     <Text style={styles.shareStatLabel}>SÉRIES</Text>
                   </View>
+
                 </View>
                 <View style={styles.shareDayBadge}>
                   <Ionicons name="barbell-outline" size={15} color={COLORS.monstroGreen} />
@@ -662,11 +716,104 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
           </View>
         </View>
       </Modal>
+      <Modal
+        visible={restSettingsVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setRestSettingsVisible(false)}
+      >
+        <View style={styles.settingsOverlay}>
+          <View style={styles.settingsCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.settingsTitle}>Descanso padrão</Text>
+              <TouchableOpacity onPress={() => setRestSettingsVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.settingsHint}>Este tempo será usado nas próximas séries.</Text>
+            <View style={styles.restOptionsRow}>
+              {[30, 45, 60, 90, 120].map((seconds) => {
+                const selected = defaultRestSeconds === seconds;
+                return (
+                  <TouchableOpacity
+                    key={seconds}
+                    style={[styles.restOptionBtn, selected && styles.restOptionBtnActive]}
+                    onPress={() => onRestSecondsChange(seconds)}
+                  >
+                    <Text style={[styles.restOptionText, selected && styles.restOptionTextActive]}>{seconds}s</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  profileShortcut: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 19,
+    backgroundColor: COLORS.monstroBlack,
+  },
+  settingsOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.72)',
+  },
+  settingsCard: {
+    padding: 20,
+    paddingBottom: 32,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: COLORS.monstroGray,
+    borderWidth: 1,
+    borderColor: COLORS.monstroGrayLight,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  settingsTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  settingsHint: {
+    marginTop: 8,
+    marginBottom: 16,
+    color: COLORS.textSecondary,
+    fontSize: 13,
+  },
+  restOptionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  restOptionBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: COLORS.monstroBlack,
+  },
+  restOptionBtnActive: {
+    backgroundColor: COLORS.monstroGreen,
+  },
+  restOptionText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  restOptionTextActive: {
+    color: COLORS.monstroBlack,
+  },
   container: {
     flex: 1,
     backgroundColor: COLORS.monstroBlack,
@@ -736,6 +883,10 @@ const styles = StyleSheet.create({
   },
   exerciseCardStarted: {
     borderColor: COLORS.monstroGreen,
+  },
+  exerciseCardDone: {
+    borderColor: COLORS.monstroGreen,
+    borderWidth: 2,
   },
   borderProgressOverlay: {
     position: 'absolute',

@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  Alert,
   Image,
   Modal,
   ScrollView,
@@ -27,7 +29,7 @@ import { PRESET_ROUTINES, WorkoutPlan } from '../data/routines';
 import { getExerciseById, MUSCLE_GROUPS } from '../data/exercises';
 import { getExerciseImage, LOGO_IMAGE } from '../data/exerciseImages';
 import { ChoosePlanScreen } from './ChoosePlanScreen';
-import { TrackerScreen } from './TrackerScreen';
+import { TrackerScreen, WorkoutProgress } from './TrackerScreen';
 import { COLORS } from '../theme/colors';
 
 export const HomeScreen: React.FC = () => {
@@ -37,6 +39,7 @@ export const HomeScreen: React.FC = () => {
   const [exerciseWeights, setExerciseWeights] = useState<Record<string, number>>({});
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
   const [restSeconds, setRestSeconds] = useState(60);
+  const [workoutProgress, setWorkoutProgress] = useState<WorkoutProgress | null>(null);
   const [viewMode, setViewMode] = useState<'dashboard' | 'choosePlan' | 'tracker'>('dashboard');
   const [profileVisible, setProfileVisible] = useState(false);
   const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
@@ -53,25 +56,92 @@ export const HomeScreen: React.FC = () => {
     const savedHistory = await getWorkoutHistory(client.id);
     const savedWeights = await getExerciseWeights(client.id);
     const savedWeightHistory = await getClientWeightHistory(client.id);
+    const savedRestSeconds = await AsyncStorage.getItem(`rest-preference-${client.id}`);
+    let savedProgress: WorkoutProgress | null = null;
+    try {
+      const rawProgress = await AsyncStorage.getItem(`workout-progress-${client.id}`);
+      if (rawProgress) savedProgress = JSON.parse(rawProgress) as WorkoutProgress;
+    } catch {
+      await AsyncStorage.removeItem(`workout-progress-${client.id}`);
+    }
     setPlan(savedPlan);
     setHistory(savedHistory);
     setExerciseWeights(savedWeights);
     setWeightHistory(savedWeightHistory);
+    setWorkoutProgress(savedProgress);
+    if (savedRestSeconds && [30, 45, 60, 90, 120].includes(Number(savedRestSeconds))) {
+      setRestSeconds(Number(savedRestSeconds));
+    }
   }, [client]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
+  const handleProgressChange = useCallback((progress: WorkoutProgress) => {
+    if (!client) return;
+    const hasProgress = progress.elapsedSeconds > 1 || Object.values(progress.completedSets).some(Boolean) || progress.activeSet !== null;
+    if (!hasProgress) return;
+    setWorkoutProgress(progress);
+    void AsyncStorage.setItem(`workout-progress-${client.id}`, JSON.stringify(progress));
+  }, [client]);
+
+  const handleRestSecondsChange = useCallback((seconds: number) => {
+    setRestSeconds(seconds);
+    if (client) void AsyncStorage.setItem(`rest-preference-${client.id}`, String(seconds));
+  }, [client]);
+
   if (!client) {
     return null;
   }
 
   const handleSelectPlan = async (newPlan: WorkoutPlan) => {
-    await saveWorkoutPlan(client.id, newPlan);
-    setPlan(newPlan);
-    setSelectedDayIdx(0);
-    setViewMode('dashboard');
+    const applyPlan = async () => {
+      await AsyncStorage.removeItem(`workout-progress-${client.id}`);
+      setWorkoutProgress(null);
+      await saveWorkoutPlan(client.id, newPlan);
+      setPlan(newPlan);
+      setSelectedDayIdx(0);
+      setViewMode('dashboard');
+    };
+    if (workoutProgress && workoutProgress.planId !== newPlan.name) {
+      Alert.alert(
+        'Descartar treino em andamento?',
+        `O progresso de ${workoutProgress.planId} · Treino ${workoutProgress.dayLetter} será perdido para iniciar ${newPlan.name}.`,
+        [
+          { text: 'Continuar treino atual', style: 'cancel' },
+          { text: 'Descartar e trocar', style: 'destructive', onPress: () => void applyPlan() },
+        ]
+      );
+      return;
+    }
+    await applyPlan();
+  };
+
+  const openTrackerForDay = (dayIndex: number) => {
+    const targetDay = plan?.days[dayIndex];
+    if (workoutProgress && targetDay && (workoutProgress.planId !== plan?.name || workoutProgress.dayLetter !== targetDay.letter)) {
+      Alert.alert(
+        'Descartar treino em andamento?',
+        `O progresso do Treino ${workoutProgress.dayLetter} será perdido para começar o Treino ${targetDay.letter}.`,
+        [
+          { text: 'Continuar treino atual', style: 'cancel' },
+          {
+            text: 'Descartar e começar',
+            style: 'destructive',
+            onPress: () => {
+              void AsyncStorage.removeItem(`workout-progress-${client.id}`);
+              setWorkoutProgress(null);
+              setSelectedDayIdx(dayIndex);
+              setViewMode('tracker');
+            },
+          },
+        ]
+      );
+      return;
+    }
+    setSelectedDayIdx(dayIndex);
+    setViewMode('tracker');
   };
 
   const handleRecordWeight = async () => {
@@ -98,6 +168,8 @@ export const HomeScreen: React.FC = () => {
       totalSetsCompleted,
     });
     await saveExerciseWeights(client.id, weights);
+    await AsyncStorage.removeItem(`workout-progress-${client.id}`);
+    setWorkoutProgress(null);
     await loadData();
     setSelectedDayIdx((prev) => (prev + 1) % plan.days.length);
     setViewMode('dashboard');
@@ -121,6 +193,10 @@ export const HomeScreen: React.FC = () => {
         sexo={client.sexo}
         initialWeights={exerciseWeights}
         defaultRestSeconds={restSeconds}
+        clientId={client.id}
+        initialProgress={workoutProgress?.planId === plan.name && workoutProgress.dayLetter === activeDay.letter ? workoutProgress : null}
+        onRestSecondsChange={handleRestSecondsChange}
+        onProgressChange={handleProgressChange}
         onFinish={handleFinishWorkout}
         onCancel={() => setViewMode('dashboard')}
       />
@@ -187,7 +263,28 @@ export const HomeScreen: React.FC = () => {
                 <TouchableOpacity
                   key={d.letter}
                   style={[styles.dayTab, active && styles.dayTabActive]}
-                  onPress={() => setSelectedDayIdx(idx)}
+                  onPress={() => {
+                    if (workoutProgress && workoutProgress.dayLetter !== d.letter) {
+                      Alert.alert(
+                        'Descartar treino em andamento?',
+                        `O progresso do Treino ${workoutProgress.dayLetter} será perdido para selecionar o Treino ${d.letter}.`,
+                        [
+                          { text: 'Manter treino', style: 'cancel' },
+                          {
+                            text: 'Descartar e trocar',
+                            style: 'destructive',
+                            onPress: () => {
+                              void AsyncStorage.removeItem(`workout-progress-${client.id}`);
+                              setWorkoutProgress(null);
+                              setSelectedDayIdx(idx);
+                            },
+                          },
+                        ]
+                      );
+                      return;
+                    }
+                    setSelectedDayIdx(idx);
+                  }}
                 >
                   <Text
                     style={[styles.dayTabText, active && styles.dayTabTextActive]}
@@ -204,12 +301,16 @@ export const HomeScreen: React.FC = () => {
 
           <TouchableOpacity
             style={styles.startButton}
-            onPress={() => setViewMode('tracker')}
+            onPress={() => openTrackerForDay(selectedDayIdx)}
             accessibilityRole="button"
             accessibilityLabel={`Iniciar treino ${currentDay.letter}`}
           >
             <Ionicons name="play-circle" size={23} color={COLORS.monstroBlack} />
-            <Text style={styles.startButtonText}>Iniciar Treino {currentDay.letter}</Text>
+            <Text style={styles.startButtonText}>
+              {workoutProgress?.planId === plan?.name && workoutProgress.dayLetter === currentDay.letter
+                ? `Continuar Treino ${currentDay.letter}`
+                : `Iniciar Treino ${currentDay.letter}`}
+            </Text>
           </TouchableOpacity>
 
           {/* Exercises List */}
