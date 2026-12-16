@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -44,8 +44,29 @@ export default function App() {
   useEffect(() => {
     if (Platform.OS === 'android') {
       NavigationBar.setHidden(true);
-      NavigationBar.setStyle('dark');
+      // 'light' keeps the navigation area dark if Android briefly reveals it.
+      NavigationBar.setStyle('light');
     }
+
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (Platform.OS === 'android' && state === 'active') {
+        NavigationBar.setHidden(true);
+        NavigationBar.setStyle('light');
+      }
+    });
+
+    const notificationResponseSubscription =
+      Notifications.addNotificationResponseReceivedListener(() => {
+        // Tapping the notification opens the app at its normal root screen.
+        Notifications.clearLastNotificationResponse();
+      });
+
+    // Clear a response delivered while the process was closed so it is not
+    // replayed on a later launch. Android itself brings the app to the front.
+    if (Notifications.getLastNotificationResponse()) {
+      Notifications.clearLastNotificationResponse();
+    }
+
     void (async () => {
       try {
         if (Platform.OS === 'android') {
@@ -63,17 +84,28 @@ export default function App() {
         console.warn('Não foi possível configurar notificações:', error);
       }
     })();
+
+    return () => {
+      appStateSubscription.remove();
+      notificationResponseSubscription.remove();
+    };
   }, []);
 
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
-      <RootNavigator />
-    </AuthProvider>
+    <View style={styles.appContainer}>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <RootNavigator />
+      </AuthProvider>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  appContainer: {
+    flex: 1,
+    backgroundColor: '#0F172A',
+  },
   loadingContainer: {
     flex: 1,
     backgroundColor: '#0F172A',

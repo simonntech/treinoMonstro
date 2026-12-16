@@ -24,13 +24,21 @@
     "plugins": [
       "expo-sqlite",
       "expo-sharing",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "largeIcon": "./assets/logo_treino_monstro.png",
+          "color": "#A3E635",
+          "defaultChannel": "workout-rest"
+        }
+      ],
       [
         "expo-navigation-bar",
         {
           "hidden": true,
           "enforceContrast": false,
-          "style": "dark"
+          "style": "light"
         }
       ]
     ]
