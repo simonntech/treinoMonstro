@@ -23,7 +23,14 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-notifications",
+      [
+        "expo-navigation-bar",
+        {
+          "hidden": true
+        }
+      ]
     ]
   }
 }

@@ -11,10 +11,10 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  Vibration,
   View,
 } from 'react-native';
 import * as Sharing from 'expo-sharing';
+import * as Notifications from 'expo-notifications';
 import ViewShot, { captureRef, ViewShotRef } from 'react-native-view-shot';
 import { Ionicons } from '@expo/vector-icons';
 import { WorkoutDay } from '../data/routines';
@@ -66,6 +66,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const borderProgress = useRef(new Animated.Value(0)).current;
   const previousRestSeconds = useRef(0);
   const shouldNotifyRestEnd = useRef(false);
+  const restNotificationId = useRef<string | null>(null);
+  const notificationPermissionRequested = useRef(false);
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -86,8 +88,24 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   }, []);
 
   useEffect(() => {
+    if (Platform.OS === 'android') {
+      Notifications.setNotificationChannelAsync('workout-rest', {
+        name: 'Fim do descanso',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250],
+        sound: 'default',
+        lightColor: COLORS.monstroGreen,
+      });
+    }
+    return () => {
+      if (restNotificationId.current) {
+        Notifications.cancelScheduledNotificationAsync(restNotificationId.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (previousRestSeconds.current > 0 && restSeconds === 0 && shouldNotifyRestEnd.current) {
-      Vibration.vibrate(400);
       shouldNotifyRestEnd.current = false;
     }
     previousRestSeconds.current = restSeconds;
@@ -123,6 +141,39 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
+  const cancelRestNotification = async () => {
+    if (!restNotificationId.current) return;
+    await Notifications.cancelScheduledNotificationAsync(restNotificationId.current);
+    restNotificationId.current = null;
+  };
+
+  const scheduleRestNotification = async () => {
+    try {
+      let permission = await Notifications.getPermissionsAsync();
+      if (!permission.granted && !notificationPermissionRequested.current) {
+        notificationPermissionRequested.current = true;
+        permission = await Notifications.requestPermissionsAsync();
+      }
+      if (!permission.granted) return;
+
+      await cancelRestNotification();
+      restNotificationId.current = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Descanso finalizado',
+          body: 'Hora de continuar o treino.',
+          sound: 'default',
+          ...(Platform.OS === 'android' ? { channelId: 'workout-rest' } : {}),
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: Math.max(1, defaultRestSeconds),
+        },
+      });
+    } catch (error) {
+      console.warn('Não foi possível agendar o aviso de descanso:', error);
+    }
+  };
+
   const toggleSet = (exerciseId: string, setIndex: number, totalSeries: number) => {
     const key = `${exerciseId}_${setIndex}`;
     const nextValue = !completedSets[key];
@@ -131,10 +182,11 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     if (nextValue) {
       if (activeSet?.exerciseId === exerciseId && activeSet.index === setIndex) {
         setActiveSet(null);
-        shouldNotifyRestEnd.current = true;
-        setRestSeconds(defaultRestSeconds);
-        setRestCycle((cycle) => cycle + 1);
       }
+      shouldNotifyRestEnd.current = true;
+      setRestSeconds(defaultRestSeconds);
+      setRestCycle((cycle) => cycle + 1);
+      void scheduleRestNotification();
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
       );
@@ -156,6 +208,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       shouldNotifyRestEnd.current = true;
       setRestSeconds(defaultRestSeconds);
       setRestCycle((cycle) => cycle + 1);
+      void scheduleRestNotification();
 
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
@@ -171,6 +224,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     );
     if (nextSetIndex < 0) return;
 
+    void cancelRestNotification();
+    shouldNotifyRestEnd.current = false;
     setActiveSetSeconds(0);
     setActiveSet({ exerciseId, index: nextSetIndex });
   };
