@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Vibration,
   View,
 } from 'react-native';
 import * as Sharing from 'expo-sharing';
@@ -63,6 +64,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
   const [sharingResult, setSharingResult] = useState(false);
   const shareCardRef = useRef<ViewShotRef>(null);
   const borderProgress = useRef(new Animated.Value(0)).current;
+  const previousRestSeconds = useRef(0);
+  const shouldNotifyRestEnd = useRef(false);
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [weightsText, setWeightsText] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -81,6 +84,14 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (previousRestSeconds.current > 0 && restSeconds === 0 && shouldNotifyRestEnd.current) {
+      Vibration.vibrate(400);
+      shouldNotifyRestEnd.current = false;
+    }
+    previousRestSeconds.current = restSeconds;
+  }, [restSeconds]);
 
   useEffect(() => {
     if (!activeSet) return;
@@ -120,6 +131,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     if (nextValue) {
       if (activeSet?.exerciseId === exerciseId && activeSet.index === setIndex) {
         setActiveSet(null);
+        shouldNotifyRestEnd.current = true;
         setRestSeconds(defaultRestSeconds);
         setRestCycle((cycle) => cycle + 1);
       }
@@ -141,6 +153,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       setCompletedSets(updatedSets);
       setActiveSet(null);
       setActiveSetSeconds(0);
+      shouldNotifyRestEnd.current = true;
       setRestSeconds(defaultRestSeconds);
       setRestCycle((cycle) => cycle + 1);
 
