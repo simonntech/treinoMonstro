@@ -51,9 +51,19 @@ const FEMALE_EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {
   'abdominal-tradicional': require('../../assets/exercises/abdominal-tradicional-f.jpeg'),
 };
 
+const NEUTRAL_EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {};
+
 export function getExerciseImage(id: string, sexo: Sexo): ImageSourcePropType | null {
   if (sexo === 'Feminino') {
     return FEMALE_EXERCISE_IMAGES[id] || EXERCISE_IMAGES[id] || null;
+  }
+  if (sexo === 'Outro') {
+    if (!NEUTRAL_EXERCISE_IMAGES[id]) {
+      const options = [EXERCISE_IMAGES[id], FEMALE_EXERCISE_IMAGES[id]].filter(Boolean) as ImageSourcePropType[];
+      if (options.length === 0) return null;
+      NEUTRAL_EXERCISE_IMAGES[id] = options[Math.floor(Math.random() * options.length)];
+    }
+    return NEUTRAL_EXERCISE_IMAGES[id];
   }
   return EXERCISE_IMAGES[id] || null;
 }

@@ -29,6 +29,13 @@ const OBJETIVOS: ObjetivoTreino[] = [
   'Saúde e Bem-estar',
 ];
 
+const PASSWORD_RULES = [
+  { label: 'Pelo menos 8 caracteres', valid: (value: string) => value.length >= 8 },
+  { label: 'Uma letra maiúscula', valid: (value: string) => /[A-Z]/.test(value) },
+  { label: 'Um caractere especial', valid: (value: string) => /[^A-Za-z0-9]/.test(value) },
+  { label: 'Não ser uma sequência numérica', valid: (value: string) => !/^\d+$/.test(value) && !/\d{4,}/.test(value) },
+];
+
 export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogin }) => {
   const { register } = useAuth();
 
@@ -65,8 +72,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
       return;
     }
 
-    if (senha.length < 6) {
-      Alert.alert('Senha fraca', 'A senha deve ter pelo menos 6 caracteres.');
+    if (PASSWORD_RULES.some((rule) => !rule.valid(senha))) {
+      Alert.alert('Senha fraca', 'A senha precisa cumprir todos os requisitos indicados.');
       return;
     }
 
@@ -177,7 +184,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
           <View style={styles.passwordWrapper}>
             <TextInput
               style={styles.passwordInput}
-              placeholder="Mínimo 6 caracteres"
+            placeholder="Crie uma senha forte"
               placeholderTextColor="#64748B"
               secureTextEntry={!mostrarSenha}
               value={senha}
@@ -193,6 +200,17 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
                 color="#94A3B8"
               />
             </TouchableOpacity>
+          </View>
+          <View style={styles.passwordRules}>
+            {PASSWORD_RULES.map((rule) => {
+              const valid = rule.valid(senha);
+              return (
+                <View key={rule.label} style={styles.passwordRule}>
+                  <Ionicons name={valid ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={valid ? '#4ADE80' : '#94A3B8'} />
+                  <Text style={[styles.passwordRuleText, valid && styles.passwordRuleValid]}>{rule.label}</Text>
+                </View>
+              );
+            })}
           </View>
 
           <Text style={styles.label}>Confirmar senha *</Text>
@@ -417,6 +435,23 @@ const styles = StyleSheet.create({
     height: 46,
     color: '#F8FAFC',
     fontSize: 15,
+  },
+  passwordRules: {
+    marginTop: 8,
+    marginBottom: 10,
+    gap: 5,
+  },
+  passwordRule: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  passwordRuleText: {
+    color: '#94A3B8',
+    fontSize: 12,
+  },
+  passwordRuleValid: {
+    color: '#4ADE80',
   },
   eyeButton: {
     padding: 4,

@@ -96,6 +96,15 @@ function mapRowToClient(row: Record<string, unknown>): Client {
 }
 
 export async function createClient(input: RegisterClientInput): Promise<Client> {
+  if (
+    input.senha.length < 8 ||
+    !/[A-Z]/.test(input.senha) ||
+    !/[^A-Za-z0-9]/.test(input.senha) ||
+    /^\d+$/.test(input.senha) ||
+    /\d{4,}/.test(input.senha)
+  ) {
+    throw new Error('A senha deve ter 8 caracteres, maiúscula e caractere especial, sem sequência numérica.');
+  }
   const db = await getDb();
   const normalizedEmail = input.email.trim().toLowerCase();
   const normalizedUser = input.usuario.trim().toLowerCase();
