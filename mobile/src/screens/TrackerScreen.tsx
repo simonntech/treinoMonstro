@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AppState,
@@ -32,7 +32,7 @@ interface TrackerScreenProps {
   sexo: Sexo;
   initialWeights: Record<string, number>;
   defaultRestSeconds: number;
-  clientId: number;
+  clientId: string;
   initialProgress?: WorkoutProgress | null;
   onRestSecondsChange: (seconds: number) => void;
   onProgressChange: (progress: WorkoutProgress) => void;
@@ -1190,3 +1190,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+

@@ -1,4 +1,4 @@
-export type Sexo = 'Masculino' | 'Feminino' | 'Outro';
+﻿export type Sexo = 'Masculino' | 'Feminino' | 'Outro';
 
 export type ObjetivoTreino =
   | 'Hipertrofia'
@@ -8,7 +8,7 @@ export type ObjetivoTreino =
   | 'Saúde e Bem-estar';
 
 export interface Client {
-  id: number;
+  id: string;
   nomeCompleto: string;
   usuario: string;
   email: string;
@@ -40,3 +40,4 @@ export interface LoginCredentials {
   identificador: string; // e-mail ou nome de usuário
   senha: string;
 }
+

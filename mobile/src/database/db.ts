@@ -80,7 +80,7 @@ export async function initDatabase(): Promise<void> {
 
 function mapRowToClient(row: Record<string, unknown>): Client {
   return {
-    id: Number(row.id),
+    id: String(row.id),
     nomeCompleto: String(row.nome_completo),
     usuario: String(row.usuario),
     email: String(row.email),

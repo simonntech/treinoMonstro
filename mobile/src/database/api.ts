@@ -1,0 +1,106 @@
+import { Platform } from 'react-native';
+import type { Client, RegisterClientInput } from '../types/client';
+import { PRESET_ROUTINES, type WorkoutPlan } from '../data/routines';
+
+const base = (process.env.EXPO_PUBLIC_API_URL || `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:3333/api/v1`).replace(/\/$/, '');
+let token = '';
+export function setApiToken(value: string) { token = value; }
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(base + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    throw new Error('Não foi possível conectar à API. Confira o endereço e a rede.');
+  }
+  if (response.status === 204) return undefined as T;
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Falha na API.');
+  return result as T;
+}
+type Profile = { id: string; name: string; email: string; username?: string; sex?: Client['sexo']; objective?: Client['objetivo']; weightKg?: number; targetWeightKg?: number; heightCm?: number; createdAt: string; role: string };
+function toClient(p: Profile): Client {
+  return { id: p.id, nomeCompleto: p.name, usuario: p.username || p.email, email: p.email,
+    sexo: p.sex || 'Outro', objetivo: p.objective || 'Hipertrofia', pesoKg: p.weightKg,
+    metaPesoKg: p.targetWeightKg, alturaCm: p.heightCm, createdAt: p.createdAt };
+}
+export async function currentClient(): Promise<Client> {
+  const { data } = await api<{ data: Profile }>('/profile');
+  return toClient(data);
+}
+export async function loginApi(email: string, password: string) {
+  const result = await api<{ token: string }>('/auth/login', 'POST', { email, password });
+  setApiToken(result.token);
+  return result.token;
+}
+export async function registerApi(input: RegisterClientInput) {
+  const result = await api<{ token: string }>('/auth/register', 'POST', {
+    name: input.nomeCompleto, username: input.usuario, email: input.email, password: input.senha,
+    role: 'free', sex: input.sexo, objective: input.objetivo, weightKg: input.pesoKg,
+    targetWeightKg: input.metaPesoKg, heightCm: input.alturaCm,
+  });
+  setApiToken(result.token);
+  return result.token;
+}
+type ServerPlan = { id: string; title: string; description: string; exercises: { exerciseId: string }[] };
+export type WeightEntry = { id: string; pesoKg: number; recordedAt: string };
+export type WorkoutHistoryItem = { id: string; clientId: string; planName: string; dayLetter: string; dayTitle: string; durationSeconds: number; totalSetsCompleted: number; completedAt: string };
+export async function getWorkoutPlan(_id: string): Promise<WorkoutPlan | null> {
+  void _id;
+  const [{ data: selection }, { data: available }, { data: profile }] = await Promise.all([
+    api<{ data: { routineId?: string; planId?: string } | null }>('/mobile/selection'),
+    api<{ data: ServerPlan[] }>('/plans'), api<{ data: Profile }>('/profile'),
+  ]);
+  if (selection?.routineId) return PRESET_ROUTINES.find(p => p.id === selection.routineId) || null;
+  const plan = available.find(p => p.id === selection?.planId) || (profile.role === 'guest' ? available[0] : undefined);
+  if (!plan) return null;
+  return { id: plan.id, name: plan.title, type: 'CUSTOM', badge: 'Ficha', description: plan.description,
+    days: [{ letter: 'A', title: plan.title, subtitle: plan.description, exerciseIds: plan.exercises.map(e => e.exerciseId) }] };
+}
+export async function saveWorkoutPlan(_id: string, plan: WorkoutPlan): Promise<void> {
+  if (plan.id.startsWith('preset-')) {
+    await api('/mobile/selection', 'PUT', { routineId: plan.id });
+    return;
+  }
+  let id = plan.id;
+  if (id.startsWith('custom-')) {
+    const { data } = await api<{ data: ServerPlan }>('/plans', 'POST', { title: plan.name, description: plan.description,
+      exercises: plan.days[0].exerciseIds.map(exerciseId => ({ exerciseId, sets: 3, repetitions: 12, restSeconds: 60, notes: '' })) });
+    id = data.id;
+  }
+  await api('/mobile/selection', 'PUT', { planId: id });
+}
+export async function saveWorkoutHistory(id: string, entry: Omit<WorkoutHistoryItem, 'id' | 'clientId' | 'completedAt'>) {
+  const plan = await getWorkoutPlan(id);
+  if (!plan) throw new Error('Selecione uma ficha antes de registrar o treino.');
+  let planId = plan.id;
+  if (plan.id.startsWith('preset-')) {
+    const { data } = await api<{ data: ServerPlan }>(`/routines/${plan.id}/activate`, 'POST', { dayLetter: entry.dayLetter });
+    planId = data.id;
+  }
+  await api(`/plans/${planId}/sessions`, 'POST', { completedSets: entry.totalSetsCompleted, durationSeconds: entry.durationSeconds });
+}
+export async function getWorkoutHistory(_id: string): Promise<WorkoutHistoryItem[]> {
+  void _id;
+  const [{ data: sessions }, { data: plans }] = await Promise.all([
+    api<{ data: { id: string; clientId: string; planId: string; durationSeconds: number; completedSets: number; completedAt: string }[] }>('/sessions'),
+    api<{ data: ServerPlan[] }>('/plans'),
+  ]);
+  return sessions.map(s => {
+    const plan = plans.find(p => p.id === s.planId);
+    return { id: s.id, clientId: s.clientId, planName: plan?.title || 'Treino', dayLetter: '',
+      dayTitle: plan?.title || 'Treino', durationSeconds: s.durationSeconds, totalSetsCompleted: s.completedSets, completedAt: s.completedAt };
+  });
+}
+export async function recordClientWeight(_id: string, pesoKg: number) { void _id; await api('/weights', 'POST', { weightKg: pesoKg }); }
+export async function getClientWeightHistory(_id: string): Promise<WeightEntry[]> {
+  void _id;
+  const { data } = await api<{ data: { id: string; weightKg: number; recordedAt: string }[] }>('/weights');
+  return data.map(e => ({ id: e.id, pesoKg: e.weightKg, recordedAt: e.recordedAt }));
+}
+export async function getExerciseWeights(_id: string) { void _id; return (await api<{ data: Record<string, number> }>('/exercise-weights')).data; }
+export async function saveExerciseWeights(_id: string, weights: Record<string, number>) { void _id; await api('/exercise-weights', 'PUT', { weights }); }
+
