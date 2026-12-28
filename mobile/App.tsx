@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { ChangePasswordScreen } from './src/screens/ChangePasswordScreen';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -18,7 +19,7 @@ Notifications.setNotificationHandler({
 });
 
 function RootNavigator() {
-  const { client, isLoading } = useAuth();
+  const { client, isLoading, mustChangePassword } = useAuth();
   const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
 
   if (isLoading) {
@@ -28,6 +29,8 @@ function RootNavigator() {
       </View>
     );
   }
+
+  if (mustChangePassword) return <ChangePasswordScreen />;
 
   if (client) {
     return <HomeScreen />;

@@ -3,6 +3,8 @@ export interface WorkoutDay {
   title: string;
   subtitle: string;
   exerciseIds: string[];
+  planId?: string;
+  prescriptions?: Record<string, { sets: number; repetitions: number; restSeconds: number }>;
 }
 
 export interface WorkoutPlan {

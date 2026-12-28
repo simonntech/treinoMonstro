@@ -1,3 +1,5 @@
+import { extraExercises } from './extraExercises';
+
 export interface Exercise {
   id: string;
   name: string;
@@ -211,6 +213,8 @@ export const EXERCISES_DB: Exercise[] = [
     description: 'Foco na porção superior do reto abdominal.',
   },
 ];
+
+EXERCISES_DB.push(...extraExercises);
 
 export function getExerciseById(id: string): Exercise {
   return (

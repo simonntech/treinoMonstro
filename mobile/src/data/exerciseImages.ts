@@ -1,9 +1,11 @@
+import { extraMaleImages, extraFemaleImages } from './extraExercises';
 import { ImageSourcePropType } from 'react-native';
 import { Sexo } from '../types/client';
 
 export const LOGO_IMAGE: ImageSourcePropType = require('../../assets/logo_treino_monstro.png');
 
 export const EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {
+  'crossover': require('../../assets/exercises/cross-over.jpg'),
   'supino-reto': require('../../assets/exercises/supino-reto.jpg'),
   'supino-inclinado': require('../../assets/exercises/supino-inclinado.jpg'),
   'supino-inclinado-halteres': require('../../assets/exercises/supino-inclinado-halter.jpg'),
@@ -28,6 +30,7 @@ export const EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {
 };
 
 const FEMALE_EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {
+  'crossover': require('../../assets/exercises/cross-over-f.jpeg'),
   'supino-reto': require('../../assets/exercises/supino-reto-f.jpeg'),
   'supino-inclinado': require('../../assets/exercises/supino-inclinado-f.jpeg'),
   'supino-inclinado-halteres': require('../../assets/exercises/supino-inclinado-halter-f.jpeg'),
@@ -50,6 +53,9 @@ const FEMALE_EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {
   prancha: require('../../assets/exercises/prancha-f.jpeg'),
   'abdominal-tradicional': require('../../assets/exercises/abdominal-tradicional-f.jpeg'),
 };
+
+Object.assign(EXERCISE_IMAGES, extraMaleImages);
+Object.assign(FEMALE_EXERCISE_IMAGES, extraFemaleImages);
 
 const NEUTRAL_EXERCISE_IMAGES: Record<string, ImageSourcePropType> = {};
 

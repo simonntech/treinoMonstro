@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AppState,
@@ -40,7 +40,7 @@ interface TrackerScreenProps {
     durationSeconds: number,
     totalSetsCompleted: number,
     weights: Record<string, number>
-  ) => void;
+  ) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -270,15 +270,44 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
     }
   }, []);
 
-  const beginRestTimer = () => {
+  const plannedExercise = (id: string) => {
+    const exercise = getExerciseById(id);
+    const prescription = day.prescriptions?.[id];
+    return prescription ? { ...exercise, series: prescription.sets, repetitions: prescription.repetitions } : exercise;
+  };
+
+  const beginRestTimer = (exerciseId: string) => {
     restSession.current += 1;
     const session = restSession.current;
     shouldNotifyRestEnd.current = true;
-    restDuration.current = Math.max(1, defaultRestSeconds);
+    const plannedRest = day.prescriptions?.[exerciseId]?.restSeconds ?? defaultRestSeconds;
+    if (plannedRest === 0) return;
+    restDuration.current = Math.max(1, plannedRest);
     restEndsAt.current = Date.now() + restDuration.current * 1000;
-    setRestSeconds(defaultRestSeconds);
+    setRestSeconds(plannedRest);
     setRestCycle((cycle) => cycle + 1);
     void scheduleRestNotification(session);
+  };
+
+  const finishing = useRef(false);
+  const completeIfFinished = (sets: Record<string, boolean>) => {
+    const done = day.exerciseIds.length > 0 && day.exerciseIds.every(id => Array.from({ length: plannedExercise(id).series }).every((_, index) => sets[`${id}_${index}`]));
+    if (!done) return false;
+    if (finishing.current) return true;
+    finishing.current = true;
+    stopRestTimer();
+    const weights: Record<string, number> = {};
+    for (const [id, value] of Object.entries(weightsText)) {
+      const weight = Number.parseFloat(value.replace(',', '.'));
+      if (Number.isFinite(weight) && weight >= 0) weights[id] = weight;
+    }
+    const count = day.exerciseIds.reduce((sum, id) => sum + plannedExercise(id).series, 0);
+    void onFinish(elapsedSeconds, count, weights).catch(() => {
+      finishing.current = false;
+      setPendingCompletion({ duration: elapsedSeconds, sets: count, weights });
+      Alert.alert('Falha ao salvar', 'Confira a conexão e tente finalizar novamente.');
+    });
+    return true;
   };
 
   const toggleSet = (exerciseId: string, setIndex: number, totalSeries: number) => {
@@ -290,7 +319,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       if (activeSet?.exerciseId === exerciseId && activeSet.index === setIndex) {
         setActiveSet(null);
       }
-      beginRestTimer();
+      if (completeIfFinished(updatedSets)) return;
+      beginRestTimer(exerciseId);
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
       );
@@ -309,7 +339,8 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       setCompletedSets(updatedSets);
       setActiveSet(null);
       setActiveSetSeconds(0);
-      beginRestTimer();
+      if (completeIfFinished(updatedSets)) return;
+      beginRestTimer(exerciseId);
 
       const allDone = Array.from({ length: totalSeries }).every(
         (_, idx) => !!updatedSets[`${exerciseId}_${idx}`]
@@ -423,7 +454,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
 
         {(() => {
           const activeId = day.exerciseIds[activeExerciseIndex] || day.exerciseIds[0];
-          const ex = getExerciseById(activeId);
+          const ex = plannedExercise(activeId);
           const group = MUSCLE_GROUPS[ex.muscleGroup];
           const img = getExerciseImage(ex.id, sexo);
           const isSetInProgress = activeSet?.exerciseId === ex.id;
@@ -568,7 +599,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
             <Text style={styles.otherExercisesTitle}>Próximos exercícios</Text>
             {day.exerciseIds.map((exId, idx) => {
               if (idx === activeExerciseIndex) return null;
-              const ex = getExerciseById(exId);
+              const ex = plannedExercise(exId);
               const group = MUSCLE_GROUPS[ex.muscleGroup];
               const doneCount = Array.from({ length: ex.series }).filter(
                 (_, sIdx) => completedSets[`${ex.id}_${sIdx}`]
@@ -634,7 +665,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       >
         <View style={styles.previewOverlay}>
           {previewExerciseId ? (() => {
-            const preview = getExerciseById(previewExerciseId);
+            const preview = plannedExercise(previewExerciseId);
             const previewImage = getExerciseImage(preview.id, sexo);
             const muscleGroup = MUSCLE_GROUPS[preview.muscleGroup];
             return (

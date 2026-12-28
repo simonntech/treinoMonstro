@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Alert,
@@ -49,7 +49,7 @@ export const HomeScreen: React.FC = () => {
   const loadData = useCallback(async () => {
     if (!client) return;
     let savedPlan = await getWorkoutPlan(client.id);
-    if (!savedPlan) {
+    if (!savedPlan && !client.instructorId) {
       savedPlan = PRESET_ROUTINES[0];
       await saveWorkoutPlan(client.id, savedPlan);
     }
@@ -175,7 +175,7 @@ export const HomeScreen: React.FC = () => {
     setViewMode('dashboard');
   };
 
-  if (viewMode === 'choosePlan') {
+  if (viewMode === 'choosePlan' && !client.instructorId) {
     return (
       <ChoosePlanScreen
         onSelectPlan={handleSelectPlan}
@@ -237,6 +237,7 @@ export const HomeScreen: React.FC = () => {
         </View>
       </View>
 
+      {!plan && client.instructorId && <View style={styles.emptyHistory}><Text style={styles.emptyHistoryText}>Aguardando ficha do instrutor.</Text><TouchableOpacity onPress={() => void loadData()}><Text style={styles.changePlanText}>Atualizar ficha</Text></TouchableOpacity></View>}
       {/* Active Plan Card */}
       {plan && currentDay ? (
         <View style={styles.planCard}>
@@ -244,8 +245,8 @@ export const HomeScreen: React.FC = () => {
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{plan.badge}</Text>
             </View>
-            <TouchableOpacity onPress={() => setViewMode('choosePlan')}>
-              <Text style={styles.changePlanText}>Trocar Plano</Text>
+            <TouchableOpacity disabled={Boolean(client.instructorId)} onPress={() => { if (!client.instructorId) setViewMode('choosePlan'); }}>
+              <Text style={styles.changePlanText}>{client.instructorId ? 'Plano De Instrutor(a)' : 'Trocar Plano'}</Text>
             </TouchableOpacity>
           </View>
 
@@ -316,7 +317,9 @@ export const HomeScreen: React.FC = () => {
           {/* Exercises List */}
           <View style={styles.exerciseList}>
             {currentDay.exerciseIds.map((id, index) => {
-              const ex = getExerciseById(id);
+              const baseExercise = getExerciseById(id);
+              const prescription = currentDay.prescriptions?.[id];
+              const ex = prescription ? { ...baseExercise, series: prescription.sets, repetitions: prescription.repetitions } : baseExercise;
               const group = MUSCLE_GROUPS[ex.muscleGroup];
               const img = getExerciseImage(id, client.sexo);
               const lastWeight = exerciseWeights[id];

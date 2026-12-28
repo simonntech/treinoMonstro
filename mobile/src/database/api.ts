@@ -21,11 +21,11 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   if (!response.ok) throw new Error(result.error || 'Falha na API.');
   return result as T;
 }
-type Profile = { id: string; name: string; email: string; username?: string; sex?: Client['sexo']; objective?: Client['objetivo']; weightKg?: number; targetWeightKg?: number; heightCm?: number; createdAt: string; role: string };
+type Profile = { id: string; name: string; email: string; username?: string; sex?: Client['sexo']; objective?: Client['objetivo']; weightKg?: number; targetWeightKg?: number; heightCm?: number; createdAt: string; role: string; instructorId?: string };
 function toClient(p: Profile): Client {
   return { id: p.id, nomeCompleto: p.name, usuario: p.username || p.email, email: p.email,
     sexo: p.sex || 'Outro', objetivo: p.objective || 'Hipertrofia', pesoKg: p.weightKg,
-    metaPesoKg: p.targetWeightKg, alturaCm: p.heightCm, createdAt: p.createdAt };
+    metaPesoKg: p.targetWeightKg, alturaCm: p.heightCm, createdAt: p.createdAt, instructorId: p.instructorId };
 }
 export async function currentClient(): Promise<Client> {
   const { data } = await api<{ data: Profile }>('/profile');
@@ -45,7 +45,7 @@ export async function registerApi(input: RegisterClientInput) {
   setApiToken(result.token);
   return result.token;
 }
-type ServerPlan = { id: string; title: string; description: string; exercises: { exerciseId: string }[] };
+type ServerPlan = { id: string; title: string; description: string; exercises: { exerciseId: string; sets: number; repetitions: number; restSeconds: number }[] };
 export type WeightEntry = { id: string; pesoKg: number; recordedAt: string };
 export type WorkoutHistoryItem = { id: string; clientId: string; planName: string; dayLetter: string; dayTitle: string; durationSeconds: number; totalSetsCompleted: number; completedAt: string };
 export async function getWorkoutPlan(_id: string): Promise<WorkoutPlan | null> {
@@ -55,10 +55,18 @@ export async function getWorkoutPlan(_id: string): Promise<WorkoutPlan | null> {
     api<{ data: ServerPlan[] }>('/plans'), api<{ data: Profile }>('/profile'),
   ]);
   if (selection?.routineId) return PRESET_ROUTINES.find(p => p.id === selection.routineId) || null;
-  const plan = available.find(p => p.id === selection?.planId) || (profile.role === 'guest' ? available[0] : undefined);
-  if (!plan) return null;
-  return { id: plan.id, name: plan.title, type: 'CUSTOM', badge: 'Ficha', description: plan.description,
-    days: [{ letter: 'A', title: plan.title, subtitle: plan.description, exerciseIds: plan.exercises.map(e => e.exerciseId) }] };
+  const selected = profile.instructorId ? available : available.filter(p => p.id === selection?.planId);
+  if (!selected.length) return null;
+  return { id: profile.instructorId ? 'assigned-instructor' : selected[0].id,
+    name: profile.instructorId ? 'Fichas do instrutor' : selected[0].title, type: 'CUSTOM', badge: 'Ficha',
+    description: selected[0].description,
+    days: selected.map((plan, index) => ({
+      letter: String(index + 1), title: plan.title, subtitle: plan.description, planId: plan.id,
+      exerciseIds: plan.exercises.map(e => e.exerciseId),
+      prescriptions: Object.fromEntries(plan.exercises.map(e => [e.exerciseId, {
+        sets: e.sets, repetitions: e.repetitions, restSeconds: e.restSeconds,
+      }])),
+    })) };
 }
 export async function saveWorkoutPlan(_id: string, plan: WorkoutPlan): Promise<void> {
   if (plan.id.startsWith('preset-')) {
@@ -76,7 +84,7 @@ export async function saveWorkoutPlan(_id: string, plan: WorkoutPlan): Promise<v
 export async function saveWorkoutHistory(id: string, entry: Omit<WorkoutHistoryItem, 'id' | 'clientId' | 'completedAt'>) {
   const plan = await getWorkoutPlan(id);
   if (!plan) throw new Error('Selecione uma ficha antes de registrar o treino.');
-  let planId = plan.id;
+  let planId = plan.days.find(day => day.letter === entry.dayLetter)?.planId || plan.id;
   if (plan.id.startsWith('preset-')) {
     const { data } = await api<{ data: ServerPlan }>(`/routines/${plan.id}/activate`, 'POST', { dayLetter: entry.dayLetter });
     planId = data.id;
