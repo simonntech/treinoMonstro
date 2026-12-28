@@ -1,3 +1,4 @@
+import { ExerciseImage } from '../components/ExerciseImage';
 import React, { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -336,7 +337,7 @@ export const HomeScreen: React.FC = () => {
               return (
                 <View key={`${id}-${index}`} style={[styles.exerciseRow, completedBefore && styles.exerciseRowDone]}>
                   {img ? (
-                    <Image source={img} style={[styles.exThumb, completedBefore && styles.exThumbDone]} />
+                    <ExerciseImage source={img} style={[styles.exThumb, completedBefore && styles.exThumbDone]} />
                   ) : (
                     <View style={styles.exIndex}>
                       <Text style={styles.exIndexText}>{index + 1}</Text>
@@ -527,7 +528,7 @@ export const HomeScreen: React.FC = () => {
                   </TouchableOpacity>
                 </View>
                 {img ? (
-                  <Image
+                  <ExerciseImage
                     source={img}
                     style={styles.previewImage}
                     resizeMode="cover"

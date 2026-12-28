@@ -1,3 +1,4 @@
+import { ExerciseImage } from '../components/ExerciseImage';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -476,7 +477,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     setImageWidth(event.nativeEvent.layout.width);
                   }}
                 >
-                  <Image
+                  <ExerciseImage
                     source={img}
                     style={styles.exLargeImage}
                     resizeMode="cover"
@@ -672,7 +673,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
                     <Ionicons name="close" size={24} color={COLORS.textPrimary} />
                   </TouchableOpacity>
                 </View>
-                {previewImage ? <Image source={previewImage} style={styles.previewImage} resizeMode="cover" /> : null}
+                {previewImage ? <ExerciseImage source={previewImage} style={styles.previewImage} resizeMode="cover" /> : null}
                 <Text style={styles.previewMeta}>
                   {muscleGroup?.name ?? preview.muscleGroup} · {preview.series} séries × {preview.repetitions} reps
                 </Text>

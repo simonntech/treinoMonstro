@@ -1,4 +1,4 @@
-import { extraExercises } from './extraExercises';
+import { remoteExerciseSeed } from './remoteExerciseSeed';
 
 export interface Exercise {
   id: string;
@@ -214,7 +214,9 @@ export const EXERCISES_DB: Exercise[] = [
   },
 ];
 
-EXERCISES_DB.push(...extraExercises);
+for (const exercise of remoteExerciseSeed) {
+  if (!EXERCISES_DB.some(e => e.id === exercise.id)) EXERCISES_DB.push(exercise);
+}
 
 export function getExerciseById(id: string): Exercise {
   return (

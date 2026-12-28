@@ -1,3 +1,4 @@
+import { syncRemoteExercises } from './src/data/remoteExercises';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -24,7 +25,12 @@ function RootNavigator() {
   const [signupPlan, setSignupPlan] = useState<SignupPlan>('free');
   const [authScreen, setAuthScreen] = useState<'login' | 'loginForm' | 'register' | 'plans' | 'instructor'>('login');
 
-  if (isLoading) {
+  const [catalogReady, setCatalogReady] = useState(false);
+  useEffect(() => {
+    void syncRemoteExercises().finally(() => setCatalogReady(true));
+  }, []);
+
+  if (isLoading || !catalogReady) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#22C55E" />
