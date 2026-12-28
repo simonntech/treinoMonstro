@@ -18,6 +18,8 @@ import { ObjetivoTreino, Sexo } from '../types/client';
 
 interface RegisterScreenProps {
   onNavigateToLogin: () => void;
+  instructor?: boolean;
+  plan?: 'free' | 'premium';
 }
 
 const SEXOS: Sexo[] = ['Masculino', 'Feminino', 'Outro'];
@@ -36,7 +38,7 @@ const PASSWORD_RULES = [
   { label: 'Não ser uma sequência numérica', valid: (value: string) => !/^\d+$/.test(value) && !/\d{4,}/.test(value) },
 ];
 
-export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogin }) => {
+export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogin, instructor = false, plan = 'free' }) => {
   const { register } = useAuth();
 
   const [nomeCompleto, setNomeCompleto] = useState('');
@@ -116,7 +118,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
           metaPesoKg: parsedMetaPeso,
           alturaCm: parsedAltura,
         },
-        lembrarSenha
+        lembrarSenha,
+        instructor ? 'instructor' : plan
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Erro ao cadastrar cliente.';
@@ -140,8 +143,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
             <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
           </TouchableOpacity>
           <View>
-            <Text style={styles.title}>Criar Conta</Text>
-            <Text style={styles.subtitle}>Cadastro de cliente TreinoMonstro</Text>
+            <Text style={styles.title}>{instructor ? 'Cadastro de instrutor(a)' : 'Criar Conta'}</Text>
+            <Text style={styles.subtitle}>{instructor ? 'Perfil de instrutor(a)' : plan === 'premium' ? 'Plano Premium' : 'Plano Gratuito'}</Text>
           </View>
         </View>
 

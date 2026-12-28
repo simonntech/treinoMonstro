@@ -1,0 +1,100 @@
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+export type SignupPlan = 'free' | 'premium';
+type Props = {
+  onBack: () => void;
+  onContinue: (plan: SignupPlan) => void;
+  onInstructorRegister: () => void;
+};
+
+const options = [
+  { id: 'free' as const, title: 'Plano Gratuito', icon: 'barbell-outline' as const,
+    description: 'Escolha rotinas prontas e registre seus treinos, cargas e peso.',
+    cost: 'Grátis' },
+  { id: 'premium' as const, title: 'Plano Premium', icon: 'options-outline' as const,
+    description: 'Monte seu próprio treino com os exercícios que preferir.',
+    cost: 'Valor a definir' },
+];
+
+export function PlanSelectionScreen({ onBack, onContinue, onInstructorRegister }: Props) {
+  const [selected, setSelected] = useState<SignupPlan>('free');
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button">
+        <Ionicons name="arrow-back" size={22} color="#E2E8F0" />
+        <Text style={styles.backText}>Voltar</Text>
+      </TouchableOpacity>
+      <Text style={styles.heading} accessibilityRole="header">Crie sua conta</Text>
+      <Text style={styles.intro}>Escolha o plano para continuar seu cadastro.</Text>
+      <View style={styles.options}>
+        {options.map((option) => {
+          const active = selected === option.id;
+          return (
+            <TouchableOpacity key={option.id} onPress={() => setSelected(option.id)}
+              accessibilityRole="radio" accessibilityState={{ checked: active }}
+              style={[styles.card, active && styles.activeCard]}>
+              <View style={styles.cardTop}>
+                <View style={styles.iconBox}>
+                  <Ionicons name={option.icon} size={22} color={active ? '#4ADE80' : '#CBD5E1'} />
+                </View>
+                <View style={styles.cardHeading}>
+                  <Text style={styles.title}>{option.title}</Text>
+                  <Text style={styles.cost}>{option.cost}</Text>
+                </View>
+                <View style={[styles.radio, active && styles.activeRadio]}>
+                  {active && <View style={styles.dot} />}
+                </View>
+              </View>
+              <Text style={styles.description}>{option.description}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <TouchableOpacity style={styles.primary} onPress={() => onContinue(selected)} accessibilityRole="button">
+        <Text style={styles.primaryText}>Continuar com {selected === 'free' ? 'Gratuito' : 'Premium'}</Text>
+        <Ionicons name="arrow-forward" size={20} color="#0F172A" />
+      </TouchableOpacity>
+      <View style={styles.info}>
+        <Ionicons name="information-circle-outline" size={23} color="#CBD5E1" />
+        <View style={styles.infoBody}>
+          <Text style={styles.infoTitle}>É aluno de instrutor filiado?</Text>
+          <Text style={styles.description}>Você não precisa se cadastrar aqui. Peça orientações ao(à) seu(sua) instrutor(a) para acessar sua conta.</Text>
+        </View>
+      </View>
+      <TouchableOpacity style={styles.instructor} onPress={onInstructorRegister} accessibilityRole="button">
+        <Text style={styles.instructorText}>Sou instrutor(a) e quero me cadastrar</Text>
+        <Ionicons name="chevron-forward" size={18} color="#4ADE80" />
+      </TouchableOpacity>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#0F172A' },
+  content: { paddingHorizontal: 20, paddingTop: 48, paddingBottom: 32 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 44, marginBottom: 14 },
+  backText: { color: '#E2E8F0', fontSize: 16 },
+  heading: { color: '#F8FAFC', fontSize: 30, fontWeight: '800' },
+  intro: { color: '#CBD5E1', fontSize: 16, lineHeight: 23, marginTop: 6 },
+  options: { gap: 12, marginTop: 22 },
+  card: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#475569', backgroundColor: '#1E293B' },
+  activeCard: { borderColor: '#4ADE80', backgroundColor: '#16352D' },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBox: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#26374A', alignItems: 'center', justifyContent: 'center' },
+  cardHeading: { flex: 1 },
+  title: { color: '#F8FAFC', fontSize: 19, fontWeight: '700' },
+  cost: { color: '#CBD5E1', fontSize: 14, marginTop: 2 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#94A3B8', alignItems: 'center', justifyContent: 'center' },
+  activeRadio: { borderColor: '#4ADE80' },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#4ADE80' },
+  description: { color: '#CBD5E1', fontSize: 15, lineHeight: 22, marginTop: 9 },
+  primary: { minHeight: 50, borderRadius: 12, backgroundColor: '#4ADE80', marginTop: 20, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { color: '#0F172A', fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  info: { marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: '#334155', flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  infoBody: { flex: 1 },
+  infoTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '700' },
+  instructor: { minHeight: 48, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  instructorText: { color: '#4ADE80', fontSize: 15, fontWeight: '600', flexShrink: 1 },
+});

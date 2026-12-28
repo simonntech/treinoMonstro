@@ -9,6 +9,7 @@ export type ObjetivoTreino =
 
 export interface Client {
   id: string;
+  role?: string;
   instructorId?: string;
   nomeCompleto: string;
   usuario: string;

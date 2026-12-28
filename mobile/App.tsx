@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { PlanSelectionScreen, type SignupPlan } from './src/screens/PlanSelectionScreen';
 import { ChangePasswordScreen } from './src/screens/ChangePasswordScreen';
 
 Notifications.setNotificationHandler({
@@ -19,8 +20,9 @@ Notifications.setNotificationHandler({
 });
 
 function RootNavigator() {
-  const { client, isLoading, mustChangePassword } = useAuth();
-  const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
+  const { client, isLoading, mustChangePassword, logout } = useAuth();
+  const [signupPlan, setSignupPlan] = useState<SignupPlan>('free');
+  const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'plans' | 'instructor'>('login');
 
   if (isLoading) {
     return (
@@ -32,15 +34,25 @@ function RootNavigator() {
 
   if (mustChangePassword) return <ChangePasswordScreen />;
 
+  if (client?.role === 'instructor') return (
+    <View style={styles.loadingContainer}>
+      <Text style={{ color: '#F8FAFC', fontSize: 22, marginBottom: 16 }}>Cadastro de instrutor concluído</Text>
+      <TouchableOpacity onPress={() => void logout()} accessibilityRole="button">
+        <Text style={{ color: '#4ADE80', padding: 12 }}>Sair</Text>
+      </TouchableOpacity>
+    </View>
+  );
   if (client) {
     return <HomeScreen />;
   }
 
+  if (authScreen === 'plans') return <PlanSelectionScreen onBack={() => setAuthScreen('login')} onContinue={(plan) => { setSignupPlan(plan); setAuthScreen('register'); }} onInstructorRegister={() => setAuthScreen('instructor')} />;
+  if (authScreen === 'instructor') return <RegisterScreen instructor onNavigateToLogin={() => setAuthScreen('plans')} />;
   if (authScreen === 'register') {
-    return <RegisterScreen onNavigateToLogin={() => setAuthScreen('login')} />;
+    return <RegisterScreen plan={signupPlan} onNavigateToLogin={() => setAuthScreen('plans')} />;
   }
 
-  return <LoginScreen onNavigateToRegister={() => setAuthScreen('register')} />;
+  return <LoginScreen onNavigateToPlans={() => setAuthScreen('plans')} onNavigateToRegister={() => setAuthScreen('plans')} />;
 }
 
 export default function App() {

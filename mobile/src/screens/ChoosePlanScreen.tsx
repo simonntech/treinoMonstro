@@ -14,11 +14,13 @@ import { COLORS } from '../theme/colors';
 interface ChoosePlanScreenProps {
   onSelectPlan: (plan: WorkoutPlan) => void;
   onCancel?: () => void;
+  allowCustom?: boolean;
 }
 
 export const ChoosePlanScreen: React.FC<ChoosePlanScreenProps> = ({
   onSelectPlan,
   onCancel,
+  allowCustom = false,
 }) => {
   const [mode, setMode] = useState<'presets' | 'custom'>('presets');
   const [selectedIds, setSelectedIds] = useState<string[]>([
@@ -80,7 +82,7 @@ export const ChoosePlanScreen: React.FC<ChoosePlanScreenProps> = ({
             Divisões Prontas
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity
+        {allowCustom && <TouchableOpacity
           style={[styles.tabBtn, mode === 'custom' && styles.tabBtnActive]}
           onPress={() => setMode('custom')}
         >
@@ -89,7 +91,7 @@ export const ChoosePlanScreen: React.FC<ChoosePlanScreenProps> = ({
           >
             Montar Treino
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
       </View>
 
       {mode === 'presets' ? (

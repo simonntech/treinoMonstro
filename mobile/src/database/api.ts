@@ -23,7 +23,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 }
 type Profile = { id: string; name: string; email: string; username?: string; sex?: Client['sexo']; objective?: Client['objetivo']; weightKg?: number; targetWeightKg?: number; heightCm?: number; createdAt: string; role: string; instructorId?: string };
 function toClient(p: Profile): Client {
-  return { id: p.id, nomeCompleto: p.name, usuario: p.username || p.email, email: p.email,
+  return { id: p.id, role: p.role, nomeCompleto: p.name, usuario: p.username || p.email, email: p.email,
     sexo: p.sex || 'Outro', objetivo: p.objective || 'Hipertrofia', pesoKg: p.weightKg,
     metaPesoKg: p.targetWeightKg, alturaCm: p.heightCm, createdAt: p.createdAt, instructorId: p.instructorId };
 }
@@ -36,10 +36,10 @@ export async function loginApi(email: string, password: string) {
   setApiToken(result.token);
   return result.token;
 }
-export async function registerApi(input: RegisterClientInput) {
+export async function registerApi(input: RegisterClientInput, role: 'free' | 'premium' | 'instructor' = 'free') {
   const result = await api<{ token: string }>('/auth/register', 'POST', {
     name: input.nomeCompleto, username: input.usuario, email: input.email, password: input.senha,
-    role: 'free', sex: input.sexo, objective: input.objetivo, weightKg: input.pesoKg,
+    role, sex: input.sexo, objective: input.objetivo, weightKg: input.pesoKg,
     targetWeightKg: input.metaPesoKg, heightCm: input.alturaCm,
   });
   setApiToken(result.token);

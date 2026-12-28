@@ -12,7 +12,7 @@ interface AuthContextData {
   mustChangePassword: boolean;
   rememberedCredentials: RememberedCredentials | null;
   login: (identificador: string, senha: string, lembrarSenha: boolean) => Promise<void>;
-  register: (input: RegisterClientInput, lembrarSenha?: boolean) => Promise<void>;
+  register: (input: RegisterClientInput, lembrarSenha?: boolean, role?: 'free' | 'premium' | 'instructor') => Promise<void>;
   changeInitialPassword: (password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshClient: () => Promise<void>;
@@ -56,8 +56,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   async function login(email: string, password: string, remember: boolean) {
     await establish(await loginApi(email.trim(), password), email, remember);
   }
-  async function register(input: RegisterClientInput, remember = true) {
-    await establish(await registerApi(input), input.email, remember);
+  async function register(input: RegisterClientInput, remember = true, role: 'free' | 'premium' | 'instructor' = 'free') {
+    await establish(await registerApi(input, role), input.email, remember);
   }
   async function changeInitialPassword(password: string) {
     const result = await api<{ token: string }>('/auth/change-initial-password', 'POST', { password });

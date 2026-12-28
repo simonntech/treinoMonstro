@@ -24,9 +24,10 @@ const DEVELOPER_LOGO = require('../../assets/stlogo.png');
 
 interface LoginScreenProps {
   onNavigateToRegister: () => void;
+  onNavigateToPlans: () => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }) => {
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister, onNavigateToPlans }) => {
   const { login, rememberedCredentials } = useAuth();
 
   const [identificador, setIdentificador] = useState('');
@@ -166,6 +167,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
                 <Text style={styles.secondaryButtonText}>Cadastrar</Text>
               </TouchableOpacity>
             </View>
+            <TouchableOpacity style={styles.secondaryButton} onPress={onNavigateToPlans} accessibilityRole="button">
+              <Ionicons name="pricetags-outline" size={20} color="#F8FAFC" />
+              <Text style={styles.secondaryButtonText}>Conheça Nossos Planos</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.creditsLink}
               onPress={() => Linking.openURL('https://simonntech.github.io/portfolio/')}

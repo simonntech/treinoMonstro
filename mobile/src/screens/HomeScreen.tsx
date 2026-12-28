@@ -178,6 +178,7 @@ export const HomeScreen: React.FC = () => {
   if (viewMode === 'choosePlan' && !client.instructorId) {
     return (
       <ChoosePlanScreen
+        allowCustom={client.role === 'premium'}
         onSelectPlan={handleSelectPlan}
         onCancel={() => setViewMode('dashboard')}
       />
