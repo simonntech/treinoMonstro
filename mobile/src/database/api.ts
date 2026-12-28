@@ -7,14 +7,20 @@ let token = '';
 export function setApiToken(value: string) { token = value; }
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let response: Response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
   try {
     response = await fetch(base + path, {
       method,
+      signal: controller.signal,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
+    if (controller.signal.aborted) throw new Error('A API demorou para responder. Tente novamente.');
     throw new Error('Não foi possível conectar à API. Confira o endereço e a rede.');
+  } finally {
+    clearTimeout(timeout);
   }
   if (response.status === 204) return undefined as T;
   const result = await response.json();
@@ -48,7 +54,20 @@ export async function registerApi(input: RegisterClientInput, role: 'free' | 'pr
 type ServerPlan = { id: string; title: string; description: string; exercises: { exerciseId: string; sets: number; repetitions: number; restSeconds: number }[] };
 export type WeightEntry = { id: string; pesoKg: number; recordedAt: string };
 export type WorkoutHistoryItem = { id: string; clientId: string; planName: string; dayLetter: string; dayTitle: string; durationSeconds: number; totalSetsCompleted: number; completedAt: string };
-export async function getWorkoutPlan(_id: string): Promise<WorkoutPlan | null> {
+export async function getWorkoutPlan(_id: string, instructorStudent = false): Promise<WorkoutPlan | null> {
+  if (instructorStudent) {
+    const { data: assigned } = await api<{ data: ServerPlan[] }>('/plans');
+    if (!assigned.length) return null;
+    return { id: 'assigned-instructor', name: 'Fichas do instrutor', type: 'CUSTOM', badge: 'Ficha',
+      description: assigned[0].description,
+      days: assigned.map((plan, index) => ({ letter: String(index + 1), title: plan.title,
+        subtitle: plan.description, planId: plan.id, exerciseIds: plan.exercises.map(e => e.exerciseId),
+        prescriptions: Object.fromEntries(plan.exercises.map(e => [e.exerciseId, {
+          sets: e.sets, repetitions: e.repetitions, restSeconds: e.restSeconds,
+        }])),
+      })),
+    };
+  }
   void _id;
   const [{ data: selection }, { data: available }, { data: profile }] = await Promise.all([
     api<{ data: { routineId?: string; planId?: string } | null }>('/mobile/selection'),

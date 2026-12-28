@@ -1,7 +1,8 @@
 import { ExerciseImage } from '../components/ExerciseImage';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Modal,
@@ -54,37 +55,50 @@ export const HomeScreen: React.FC = () => {
   const [weightInput, setWeightInput] = useState('');
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
 
+  const [planLoading, setPlanLoading] = useState(true);
+  const [planError, setPlanError] = useState('');
+  const loadSequence = useRef(0);
   const loadData = useCallback(async () => {
     if (!client) return;
-    let savedPlan = await getWorkoutPlan(client.id);
-    if (!savedPlan && !client.instructorId) {
-      savedPlan = PRESET_ROUTINES[0];
-      await saveWorkoutPlan(client.id, savedPlan);
-    }
-    const savedHistory = await getWorkoutHistory(client.id);
-    const savedWeights = await getExerciseWeights(client.id);
-    const savedWeightHistory = await getClientWeightHistory(client.id);
-    const savedRestSeconds = await AsyncStorage.getItem(`rest-preference-${client.id}`);
-    let savedProgress: WorkoutProgress | null = null;
+    const sequence = ++loadSequence.current;
+    const isCurrent = () => sequence === loadSequence.current;
+    setPlanLoading(true);
+    setPlanError('');
     try {
-      const rawProgress = await AsyncStorage.getItem(`workout-progress-${client.id}`);
-      if (rawProgress) savedProgress = JSON.parse(rawProgress) as WorkoutProgress;
-    } catch {
-      await AsyncStorage.removeItem(`workout-progress-${client.id}`);
+      let savedPlan = await getWorkoutPlan(client.id, !!client.instructorId);
+      if (!savedPlan && !client.instructorId) {
+        savedPlan = PRESET_ROUTINES[0];
+        await saveWorkoutPlan(client.id, savedPlan);
+      }
+      if (!isCurrent()) return;
+      setPlan(savedPlan);
+    } catch (error) {
+      if (isCurrent()) setPlanError(error instanceof Error ? error.message : 'Não foi possível carregar a ficha.');
+      return;
+    } finally {
+      if (isCurrent()) setPlanLoading(false);
     }
-    setPlan(savedPlan);
-    setHistory(savedHistory);
-    setExerciseWeights(savedWeights);
-    setWeightHistory(savedWeightHistory);
-    setWorkoutProgress(savedProgress);
-    if (savedRestSeconds && [30, 45, 60, 90, 120].includes(Number(savedRestSeconds))) {
-      setRestSeconds(Number(savedRestSeconds));
+    const results = await Promise.allSettled([
+      getWorkoutHistory(client.id), getExerciseWeights(client.id), getClientWeightHistory(client.id),
+      AsyncStorage.getItem(`rest-preference-${client.id}`), AsyncStorage.getItem(`workout-progress-${client.id}`),
+    ]);
+    if (!isCurrent()) return;
+    const [historyResult, weightsResult, weightHistoryResult, restResult, progressResult] = results;
+    if (historyResult.status === 'fulfilled') setHistory(historyResult.value);
+    if (weightsResult.status === 'fulfilled') setExerciseWeights(weightsResult.value);
+    if (weightHistoryResult.status === 'fulfilled') setWeightHistory(weightHistoryResult.value);
+    if (restResult.status === 'fulfilled' && restResult.value && [30, 45, 60, 90, 120].includes(Number(restResult.value))) setRestSeconds(Number(restResult.value));
+    if (progressResult.status === 'fulfilled' && progressResult.value) {
+      try { setWorkoutProgress(JSON.parse(progressResult.value) as WorkoutProgress); }
+      catch { void AsyncStorage.removeItem(`workout-progress-${client.id}`); }
     }
   }, [client]);
 
+  const invalidateLoad = useCallback(() => { ++loadSequence.current; }, []);
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    void Promise.resolve().then(() => loadData());
+    return invalidateLoad;
+  }, [loadData, invalidateLoad]);
 
   const handleProgressChange = useCallback((progress: WorkoutProgress) => {
     if (!client) return;
@@ -182,6 +196,24 @@ export const HomeScreen: React.FC = () => {
     setSelectedDayIdx((prev) => (prev + 1) % plan.days.length);
     setViewMode('dashboard');
   };
+
+  if (planLoading || planError) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        {planLoading ? <ActivityIndicator size="large" color="#22C55E" /> : null}
+        <Text accessibilityLiveRegion="polite" style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '600', marginTop: 16, textAlign: 'center' }}>
+          {planLoading ? 'Carregando sua ficha de treino…' : 'Não foi possível carregar sua ficha'}
+        </Text>
+        <Text style={{ color: '#CBD5E1', marginTop: 8, textAlign: 'center' }}>
+          {planLoading ? 'Buscando os treinos disponíveis para você.' : planError}
+        </Text>
+        {planError ? <TouchableOpacity accessibilityRole="button" onPress={() => void loadData()} style={{ marginTop: 20, backgroundColor: '#22C55E', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
+          <Text style={{ color: '#0F172A', fontWeight: '700' }}>Tentar novamente</Text>
+        </TouchableOpacity> : null}
+        {planError ? <TouchableOpacity accessibilityRole="button" onPress={logout} style={{ marginTop: 16 }}><Text style={{ color: '#CBD5E1' }}>Sair da conta</Text></TouchableOpacity> : null}
+      </View>
+    );
+  }
 
   if (viewMode === 'choosePlan' && !client.instructorId) {
     return (
