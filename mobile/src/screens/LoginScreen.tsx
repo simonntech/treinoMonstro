@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { LOGO_IMAGE } from '../data/exerciseImages';
 
-const BACKGROUND = require('../../assets/login-bg.jpeg');
+const BACKGROUND = require('../../assets/login-web.png');
 const DEVELOPER_LOGO = require('../../assets/stlogo.png');
 
 interface Props {
@@ -98,8 +98,8 @@ export const LoginScreen: React.FC<Props> = ({ initialShowLoginForm = false, onN
 };
 
 const styles = StyleSheet.create({
-  background: { flex: 1, backgroundColor: '#0F172A' },
-  scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(2, 6, 23, 0.70)' },
+  background: { flex: 1, backgroundColor: '#140E1C' },
+  scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20, 12, 30, 0.55)' },
   flex: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 48, paddingBottom: 20, alignItems: 'center' },
   main: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 440, paddingVertical: 20 },

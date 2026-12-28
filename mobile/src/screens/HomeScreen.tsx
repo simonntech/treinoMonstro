@@ -32,6 +32,13 @@ import { ChoosePlanScreen } from './ChoosePlanScreen';
 import { TrackerScreen, WorkoutProgress } from './TrackerScreen';
 import { COLORS } from '../theme/colors';
 
+function formatWeightDate(value: string): string {
+  const normalized = value.trim().replace(' ', 'T');
+  const hasZone = /(?:Z|[+-][0-9]{2}:?[0-9]{2})$/i.test(normalized);
+  const date = new Date(hasZone ? normalized : normalized + 'Z');
+  return Number.isNaN(date.getTime()) ? 'Data indisponível' : date.toLocaleDateString('pt-BR');
+}
+
 export const HomeScreen: React.FC = () => {
   const { client, logout, refreshClient } = useAuth();
   const [plan, setPlan] = useState<WorkoutPlan | null>(null);
@@ -458,7 +465,7 @@ export const HomeScreen: React.FC = () => {
                   <Text style={styles.weightHistoryTitle}>Últimos registros</Text>
                   {weightHistory.slice(0, 5).map((entry) => (
                     <View key={entry.id} style={styles.weightHistoryRow}>
-                      <Text style={styles.weightHistoryDate}>{new Date(`${entry.recordedAt.replace(' ', 'T')}Z`).toLocaleDateString()}</Text>
+                      <Text style={styles.weightHistoryDate}>{formatWeightDate(entry.recordedAt)}</Text>
                       <Text style={styles.weightHistoryValue}>{entry.pesoKg.toFixed(1)} kg</Text>
                     </View>
                   ))}
