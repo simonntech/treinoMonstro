@@ -18,22 +18,16 @@ const options = [
     cost: 'R$ 14,90/mês · sugestão de lançamento' },
 ];
 
-const instructorPlans = [
-  { title: 'Instrutor Essencial', limit: 'Até 10 alunos', price: 'R$ 39,90/mês' },
-  { title: 'Instrutor Pro', limit: 'De 11 a 50 alunos', price: 'R$ 99,90/mês' },
-  { title: 'Academia', limit: 'Até 200 alunos · proposta inicial', price: 'A partir de R$ 199,90/mês' },
-];
-
-async function openInstructorRegistration() {
+async function openInstructorPlans() {
   try {
     const api = process.env.EXPO_PUBLIC_API_URL ||
       `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:3333/api/v1`;
     const web = new URL(process.env.EXPO_PUBLIC_WEB_URL || api.replace(/\/api\/v1\/?$/, ''));
     if (!process.env.EXPO_PUBLIC_WEB_URL) web.port = '5173';
-    web.searchParams.set('cadastro', 'instrutor');
+    web.searchParams.set('planos', 'instrutores');
     await Linking.openURL(web.toString());
   } catch {
-    Alert.alert('Não foi possível abrir o cadastro', 'Confira a conexão e o endereço do painel web.');
+    Alert.alert('Não foi possível abrir os planos', 'Confira a conexão e o endereço do painel web.');
   }
 }
 
@@ -85,25 +79,15 @@ export function PlanSelectionScreen({ onBack, onLogin, onContinue }: Props) {
           </TouchableOpacity>
         </View>
       </View>
-      <View style={styles.instructorCard}>
+      <TouchableOpacity style={styles.instructorCard} onPress={() => void openInstructorPlans()} accessibilityRole="link">
         <View style={styles.cardTop}>
           <View style={styles.iconBox}><Ionicons name="people-outline" size={22} color="#4ADE80" /></View>
-          <Text style={[styles.infoTitle, styles.cardHeading]}>Sou instrutor(a)</Text>
-        </View>
-        <Text style={styles.description}>Escolha uma faixa para sua carteira de alunos.</Text>
-        {instructorPlans.map((plan) => (
-          <View key={plan.title} style={styles.tier}>
-            <Text style={styles.title}>{plan.title}</Text>
-            <Text style={styles.cost}>{plan.limit}</Text>
-            <Text style={styles.tierPrice}>{plan.price}</Text>
-          </View>
-        ))}
-        <TouchableOpacity style={styles.secondary} onPress={() => void openInstructorRegistration()} accessibilityRole="link">
-          <Text style={styles.secondaryText}>Cadastrar no painel web</Text>
+          <Text style={[styles.infoTitle, styles.cardHeading]}>Conheça os planos para Instrutores e Academias</Text>
           <Ionicons name="open-outline" size={18} color="#4ADE80" />
-        </TouchableOpacity>
-      </View>
-      <Text style={styles.note}>Valores sugeridos para lançamento. A cobrança ainda não está disponível.</Text>
+        </View>
+        <Text style={styles.description}>Compare valores e limites de alunos no painel web.</Text>
+      </TouchableOpacity>
+
     </ScrollView>
   );
 }
