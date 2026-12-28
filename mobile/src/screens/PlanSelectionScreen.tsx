@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 export type SignupPlan = 'free' | 'premium';
 type Props = {
   onBack: () => void;
+  onLogin: () => void;
   onContinue: (plan: SignupPlan) => void;
-  onInstructorRegister: () => void;
 };
 
 const options = [
@@ -15,10 +15,29 @@ const options = [
     cost: 'Grátis' },
   { id: 'premium' as const, title: 'Plano Premium', icon: 'options-outline' as const,
     description: 'Monte seu próprio treino com os exercícios que preferir.',
-    cost: 'Valor a definir' },
+    cost: 'R$ 14,90/mês · sugestão de lançamento' },
 ];
 
-export function PlanSelectionScreen({ onBack, onContinue, onInstructorRegister }: Props) {
+const instructorPlans = [
+  { title: 'Instrutor Essencial', limit: 'Até 10 alunos', price: 'R$ 39,90/mês' },
+  { title: 'Instrutor Pro', limit: 'De 11 a 50 alunos', price: 'R$ 99,90/mês' },
+  { title: 'Academia', limit: 'Até 200 alunos · proposta inicial', price: 'A partir de R$ 199,90/mês' },
+];
+
+async function openInstructorRegistration() {
+  try {
+    const api = process.env.EXPO_PUBLIC_API_URL ||
+      `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:3333/api/v1`;
+    const web = new URL(process.env.EXPO_PUBLIC_WEB_URL || api.replace(/\/api\/v1\/?$/, ''));
+    if (!process.env.EXPO_PUBLIC_WEB_URL) web.port = '5173';
+    web.searchParams.set('cadastro', 'instrutor');
+    await Linking.openURL(web.toString());
+  } catch {
+    Alert.alert('Não foi possível abrir o cadastro', 'Confira a conexão e o endereço do painel web.');
+  }
+}
+
+export function PlanSelectionScreen({ onBack, onLogin, onContinue }: Props) {
   const [selected, setSelected] = useState<SignupPlan>('free');
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -61,12 +80,30 @@ export function PlanSelectionScreen({ onBack, onContinue, onInstructorRegister }
         <View style={styles.infoBody}>
           <Text style={styles.infoTitle}>É aluno de instrutor filiado?</Text>
           <Text style={styles.description}>Você não precisa se cadastrar aqui. Peça orientações ao(à) seu(sua) instrutor(a) para acessar sua conta.</Text>
+          <TouchableOpacity style={styles.secondary} onPress={onLogin} accessibilityRole="button">
+            <Text style={styles.secondaryText}>Voltar para o login</Text>
+          </TouchableOpacity>
         </View>
       </View>
-      <TouchableOpacity style={styles.instructor} onPress={onInstructorRegister} accessibilityRole="button">
-        <Text style={styles.instructorText}>Sou instrutor(a) e quero me cadastrar</Text>
-        <Ionicons name="chevron-forward" size={18} color="#4ADE80" />
-      </TouchableOpacity>
+      <View style={styles.instructorCard}>
+        <View style={styles.cardTop}>
+          <View style={styles.iconBox}><Ionicons name="people-outline" size={22} color="#4ADE80" /></View>
+          <Text style={[styles.infoTitle, styles.cardHeading]}>Sou instrutor(a)</Text>
+        </View>
+        <Text style={styles.description}>Escolha uma faixa para sua carteira de alunos.</Text>
+        {instructorPlans.map((plan) => (
+          <View key={plan.title} style={styles.tier}>
+            <Text style={styles.title}>{plan.title}</Text>
+            <Text style={styles.cost}>{plan.limit}</Text>
+            <Text style={styles.tierPrice}>{plan.price}</Text>
+          </View>
+        ))}
+        <TouchableOpacity style={styles.secondary} onPress={() => void openInstructorRegistration()} accessibilityRole="link">
+          <Text style={styles.secondaryText}>Cadastrar no painel web</Text>
+          <Ionicons name="open-outline" size={18} color="#4ADE80" />
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.note}>Valores sugeridos para lançamento. A cobrança ainda não está disponível.</Text>
     </ScrollView>
   );
 }
@@ -95,6 +132,10 @@ const styles = StyleSheet.create({
   info: { marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: '#334155', flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   infoBody: { flex: 1 },
   infoTitle: { color: '#F8FAFC', fontSize: 17, fontWeight: '700' },
-  instructor: { minHeight: 48, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
-  instructorText: { color: '#4ADE80', fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  secondary: { minHeight: 48, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
+  secondaryText: { color: '#4ADE80', fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  instructorCard: { marginTop: 16, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#475569', backgroundColor: '#1E293B' },
+  tier: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#334155' },
+  tierPrice: { color: '#4ADE80', fontSize: 15, fontWeight: '700', marginTop: 4 },
+  note: { color: '#CBD5E1', fontSize: 13, lineHeight: 19, marginTop: 16 },
 });

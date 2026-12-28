@@ -23,11 +23,12 @@ const LOGIN_BACKGROUND = require('../../assets/login-bg.jpeg');
 const DEVELOPER_LOGO = require('../../assets/stlogo.png');
 
 interface LoginScreenProps {
+  initialShowLoginForm?: boolean;
   onNavigateToRegister: () => void;
   onNavigateToPlans: () => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister, onNavigateToPlans }) => {
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister, onNavigateToPlans, initialShowLoginForm = false }) => {
   const { login, rememberedCredentials } = useAuth();
 
   const [identificador, setIdentificador] = useState('');
@@ -35,7 +36,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister, 
   const [lembrarSenha, setLembrarSenha] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [showLoginForm, setShowLoginForm] = useState(false);
+  const [showLoginForm, setShowLoginForm] = useState(initialShowLoginForm);
 
   useEffect(() => {
     if (rememberedCredentials?.lembrar) {

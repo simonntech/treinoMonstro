@@ -22,7 +22,7 @@ Notifications.setNotificationHandler({
 function RootNavigator() {
   const { client, isLoading, mustChangePassword, logout } = useAuth();
   const [signupPlan, setSignupPlan] = useState<SignupPlan>('free');
-  const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'plans' | 'instructor'>('login');
+  const [authScreen, setAuthScreen] = useState<'login' | 'loginForm' | 'register' | 'plans' | 'instructor'>('login');
 
   if (isLoading) {
     return (
@@ -46,13 +46,13 @@ function RootNavigator() {
     return <HomeScreen />;
   }
 
-  if (authScreen === 'plans') return <PlanSelectionScreen onBack={() => setAuthScreen('login')} onContinue={(plan) => { setSignupPlan(plan); setAuthScreen('register'); }} onInstructorRegister={() => setAuthScreen('instructor')} />;
+  if (authScreen === 'plans') return <PlanSelectionScreen onBack={() => setAuthScreen('login')} onLogin={() => setAuthScreen('loginForm')} onContinue={(plan) => { setSignupPlan(plan); setAuthScreen('register'); }} />;
   if (authScreen === 'instructor') return <RegisterScreen instructor onNavigateToLogin={() => setAuthScreen('plans')} />;
   if (authScreen === 'register') {
     return <RegisterScreen plan={signupPlan} onNavigateToLogin={() => setAuthScreen('plans')} />;
   }
 
-  return <LoginScreen onNavigateToPlans={() => setAuthScreen('plans')} onNavigateToRegister={() => setAuthScreen('plans')} />;
+  return <LoginScreen initialShowLoginForm={authScreen === 'loginForm'} onNavigateToPlans={() => setAuthScreen('plans')} onNavigateToRegister={() => setAuthScreen('plans')} />;
 }
 
 export default function App() {
