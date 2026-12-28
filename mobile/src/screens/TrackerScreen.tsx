@@ -302,11 +302,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
       if (Number.isFinite(weight) && weight >= 0) weights[id] = weight;
     }
     const count = day.exerciseIds.reduce((sum, id) => sum + plannedExercise(id).series, 0);
-    void onFinish(elapsedSeconds, count, weights).catch(() => {
-      finishing.current = false;
-      setPendingCompletion({ duration: elapsedSeconds, sets: count, weights });
-      Alert.alert('Falha ao salvar', 'Confira a conexão e tente finalizar novamente.');
-    });
+    setPendingCompletion({ duration: elapsedSeconds, sets: count, weights });
     return true;
   };
 
@@ -689,7 +685,7 @@ export const TrackerScreen: React.FC<TrackerScreenProps> = ({
         visible={pendingCompletion !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setPendingCompletion(null)}
+        onRequestClose={finishWorkout}
       >
         <View style={styles.completionOverlay}>
           <View style={styles.completionPanel}>

@@ -222,7 +222,7 @@ export const HomeScreen: React.FC = () => {
           <Text style={styles.greeting}>
             E aí, <Text style={styles.greetingHighlight}>{client.nomeCompleto.split(' ')[0]}</Text>!?
           </Text>
-          <Text style={styles.username}>@{client.usuario} • {client.objetivo}</Text>
+          <Text style={styles.username}>{client.objetivo}</Text>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -380,9 +380,6 @@ export const HomeScreen: React.FC = () => {
             const mins = Math.max(1, Math.round(item.durationSeconds / 60));
             return (
               <View key={item.id} style={styles.historyCard}>
-                <View style={styles.historyBadge}>
-                  <Text style={styles.historyBadgeText}>{item.dayLetter}</Text>
-                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.historyTitle}>{item.dayTitle}</Text>
                   <Text style={styles.historyMeta}>
