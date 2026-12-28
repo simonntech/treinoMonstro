@@ -52,7 +52,7 @@ function RootNavigator() {
     return <RegisterScreen plan={signupPlan} onNavigateToLogin={() => setAuthScreen('plans')} />;
   }
 
-  return <LoginScreen initialShowLoginForm={authScreen === 'loginForm'} onNavigateToPlans={() => setAuthScreen('plans')} onNavigateToRegister={() => setAuthScreen('plans')} />;
+  return <LoginScreen initialShowLoginForm={authScreen === 'loginForm'} onNavigateToRegister={() => setAuthScreen('plans')} />;
 }
 
 export default function App() {
