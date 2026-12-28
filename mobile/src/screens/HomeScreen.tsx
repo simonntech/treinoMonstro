@@ -1,3 +1,4 @@
+import { FreeTrainingWelcome, TrainingOptionsPage } from './TrainingDiscovery';
 import { ExerciseImage } from '../components/ExerciseImage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -49,7 +50,7 @@ export const HomeScreen: React.FC = () => {
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
   const [restSeconds, setRestSeconds] = useState(60);
   const [workoutProgress, setWorkoutProgress] = useState<WorkoutProgress | null>(null);
-  const [viewMode, setViewMode] = useState<'dashboard' | 'choosePlan' | 'tracker'>('dashboard');
+  const [viewMode, setViewMode] = useState<'dashboard' | 'choosePlan' | 'tracker' | 'instructors' | 'premium'>('dashboard');
   const [profileVisible, setProfileVisible] = useState(false);
   const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
   const [weightInput, setWeightInput] = useState('');
@@ -66,7 +67,7 @@ export const HomeScreen: React.FC = () => {
     setPlanError('');
     try {
       let savedPlan = await getWorkoutPlan(client.id, !!client.instructorId);
-      if (!savedPlan && !client.instructorId) {
+      if (!savedPlan && !client.instructorId && client.role !== 'free') {
         savedPlan = PRESET_ROUTINES[0];
         await saveWorkoutPlan(client.id, savedPlan);
       }
@@ -215,6 +216,10 @@ export const HomeScreen: React.FC = () => {
     );
   }
 
+  if (viewMode === 'instructors' || viewMode === 'premium') {
+    return <TrainingOptionsPage page={viewMode} onBack={() => setViewMode('dashboard')} />;
+  }
+
   if (viewMode === 'choosePlan' && !client.instructorId) {
     return (
       <ChoosePlanScreen
@@ -278,6 +283,7 @@ export const HomeScreen: React.FC = () => {
         </View>
       </View>
 
+      {!plan && client.role === 'free' && !client.instructorId && <FreeTrainingWelcome onChoose={() => setViewMode('choosePlan')} onPage={setViewMode} />}
       {!plan && client.instructorId && <View style={styles.emptyHistory}><Text style={styles.emptyHistoryText}>Aguardando ficha do instrutor.</Text><TouchableOpacity onPress={() => void loadData()}><Text style={styles.changePlanText}>Atualizar ficha</Text></TouchableOpacity></View>}
       {/* Active Plan Card */}
       {plan && currentDay ? (

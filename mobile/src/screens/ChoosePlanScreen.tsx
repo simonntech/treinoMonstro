@@ -61,7 +61,7 @@ export const ChoosePlanScreen: React.FC<ChoosePlanScreenProps> = ({
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Escolha seu Plano</Text>
           <Text style={styles.subtitle}>
-            Selecione uma divisão pronta ou monte seu próprio treino.
+            {allowCustom ? 'Selecione uma divisão pronta ou monte seu próprio treino.' : 'Selecione uma das rotinas prontas para iniciar seus treinos.'}
           </Text>
         </View>
         {onCancel ? (
