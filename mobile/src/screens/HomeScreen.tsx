@@ -120,12 +120,16 @@ export const HomeScreen: React.FC = () => {
 
   const handleSelectPlan = async (newPlan: WorkoutPlan) => {
     const applyPlan = async () => {
-      await AsyncStorage.removeItem(`workout-progress-${client.id}`);
-      setWorkoutProgress(null);
-      await saveWorkoutPlan(client.id, newPlan);
-      setPlan(newPlan);
-      setSelectedDayIdx(0);
-      setViewMode('dashboard');
+      try {
+        await saveWorkoutPlan(client.id, newPlan);
+        await AsyncStorage.removeItem(`workout-progress-${client.id}`);
+        setWorkoutProgress(null);
+        setPlan(newPlan);
+        setSelectedDayIdx(0);
+        setViewMode('dashboard');
+      } catch (error) {
+        Alert.alert('Não foi possível selecionar a ficha', error instanceof Error ? error.message : 'Tente novamente.');
+      }
     };
     if (workoutProgress && workoutProgress.planId !== newPlan.name) {
       Alert.alert(

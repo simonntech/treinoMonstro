@@ -13,7 +13,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     response = await fetch(base + path, {
       method,
       signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
@@ -23,8 +23,12 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     clearTimeout(timeout);
   }
   if (response.status === 204) return undefined as T;
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Falha na API.');
+  const raw = await response.text();
+  let result: { error?: string } = {};
+  try { result = raw ? JSON.parse(raw) : {}; } catch {
+    throw new Error('Resposta inválida da API (HTTP ' + response.status + ').');
+  }
+  if (!response.ok) throw new Error(result.error || 'Falha na API (HTTP ' + response.status + ').');
   return result as T;
 }
 type Profile = { id: string; name: string; email: string; username?: string; sex?: Client['sexo']; objective?: Client['objetivo']; weightKg?: number; targetWeightKg?: number; heightCm?: number; createdAt: string; role: string; instructorId?: string };
