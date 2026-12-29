@@ -23,7 +23,7 @@ Notifications.setNotificationHandler({
 function RootNavigator() {
   const { client, isLoading, mustChangePassword, logout } = useAuth();
   const [signupPlan, setSignupPlan] = useState<SignupPlan>('free');
-  const [authScreen, setAuthScreen] = useState<'login' | 'loginForm' | 'register' | 'plans' | 'instructor'>('login');
+  const [authScreen, setAuthScreen] = useState<'login' | 'loginForm' | 'register' | 'plans'>('login');
 
   const [catalogReady, setCatalogReady] = useState(false);
   useEffect(() => {
@@ -42,7 +42,7 @@ function RootNavigator() {
 
   if (client?.role === 'instructor') return (
     <View style={styles.loadingContainer}>
-      <Text style={{ color: '#F8FAFC', fontSize: 22, marginBottom: 16 }}>Cadastro de instrutor concluído</Text>
+      <Text style={{ color: '#F8FAFC', fontSize: 22, marginBottom: 16 }}>Instrutores devem acessar o painel web</Text>
       <TouchableOpacity onPress={() => void logout()} accessibilityRole="button">
         <Text style={{ color: '#4ADE80', padding: 12 }}>Sair</Text>
       </TouchableOpacity>
@@ -53,7 +53,6 @@ function RootNavigator() {
   }
 
   if (authScreen === 'plans') return <PlanSelectionScreen onBack={() => setAuthScreen('login')} onLogin={() => setAuthScreen('loginForm')} onContinue={(plan) => { setSignupPlan(plan); setAuthScreen('register'); }} />;
-  if (authScreen === 'instructor') return <RegisterScreen instructor onNavigateToLogin={() => setAuthScreen('plans')} />;
   if (authScreen === 'register') {
     return <RegisterScreen plan={signupPlan} onNavigateToLogin={() => setAuthScreen('plans')} />;
   }

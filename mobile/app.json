@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "Treino Monstro",
+    "slug": "treino-monstro-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,7 +16,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.treinomonstro.mobile"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -42,6 +43,16 @@
         }
       ],
       "expo-image"
-    ]
+    ],
+    "extra": {
+      "expo-navigation-bar": {
+        "enforceContrast": false,
+        "style": "light",
+        "hidden": true
+      },
+      "eas": {
+        "projectId": "8af38d92-b246-42dc-9f02-e1c975fadde6"
+      }
+    }
   }
 }

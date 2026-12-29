@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, currentClient, loginApi, registerApi, setApiToken } from '../database/api';
 import type { Client, RegisterClientInput } from '../types/client';
@@ -24,7 +25,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [rememberedCredentials, setRemembered] = useState<RememberedCredentials | null>(null);
   async function restoreProfile() {
-    const { user } = await api<{ user: { mustChangePassword?: boolean } }>('/auth/me');
+    const { user } = await api<{ user: { role: string; mustChangePassword?: boolean } }>('/auth/me');
+    if (user.role === 'instructor') throw new Error('Instrutores devem usar o painel web.');
     setMustChangePassword(Boolean(user.mustChangePassword));
     if (!user.mustChangePassword) setClient(await currentClient());
   }
@@ -57,7 +59,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await establish(await loginApi(email.trim(), password), email, remember);
   }
   async function register(input: RegisterClientInput, remember = true, role: 'free' | 'premium' | 'instructor' = 'free') {
-    await establish(await registerApi(input, role), input.email, remember);
+    const token = await registerApi(input, role === 'premium' ? 'free' : role);
+    await establish(token, input.email, remember);
+    if (role === 'premium') {
+      try {
+        await api('/subscription/upgrade-request', 'POST');
+        Alert.alert('Solicitação registrada', 'O plano Premium aguarda ativação.');
+      } catch {
+        Alert.alert('Conta criada', 'Não foi possível solicitar o Premium agora.');
+      }
+    }
   }
   async function changeInitialPassword(password: string) {
     const result = await api<{ token: string }>('/auth/change-initial-password', 'POST', { password });

@@ -42,14 +42,14 @@ export async function currentClient(): Promise<Client> {
   return toClient(data);
 }
 export async function loginApi(email: string, password: string) {
-  const result = await api<{ token: string }>('/auth/login', 'POST', { email, password });
+  const result = await api<{ token: string }>('/auth/login', 'POST', { email, password, client: 'mobile' });
   setApiToken(result.token);
   return result.token;
 }
 export async function registerApi(input: RegisterClientInput, role: 'free' | 'premium' | 'instructor' = 'free') {
   const result = await api<{ token: string }>('/auth/register', 'POST', {
     name: input.nomeCompleto, username: input.usuario, email: input.email, password: input.senha,
-    role, sex: input.sexo, objective: input.objetivo, weightKg: input.pesoKg,
+    role, client: 'mobile', sex: input.sexo, objective: input.objetivo, weightKg: input.pesoKg,
     targetWeightKg: input.metaPesoKg, heightCm: input.alturaCm,
   });
   setApiToken(result.token);

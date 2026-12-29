@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 export type SignupPlan = 'free' | 'premium';
@@ -20,10 +20,7 @@ const options = [
 
 async function openInstructorPlans() {
   try {
-    const api = process.env.EXPO_PUBLIC_API_URL ||
-      `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:3333/api/v1`;
-    const web = new URL(process.env.EXPO_PUBLIC_WEB_URL || api.replace(/\/api\/v1\/?$/, ''));
-    if (!process.env.EXPO_PUBLIC_WEB_URL) web.port = '5173';
+    const web = new URL(process.env.EXPO_PUBLIC_WEB_URL || 'https://treino-monstro-painel-homolog.onrender.com/');
     web.searchParams.set('planos', 'instrutores');
     await Linking.openURL(web.toString());
   } catch {
